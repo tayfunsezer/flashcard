@@ -13,6 +13,13 @@
   T.test('find drops a leading or trailing się', () => {
     T.eq(V.find(idx, 'bać się'), ['bać']);
     T.eq(V.find(idx, 'się bać'), ['bać']);
+    T.eq(V.find(idx, 'bac sie'), ['bać']);
+    T.eq(V.find(idx, 'sie bac'), ['bać']);
+    T.eq(V.find(idx, 'BAĆ SIĘ'), ['bać']);
+  });
+  T.test('find ignores surrounding punctuation', () => {
+    T.eq(V.find(idx, 'pisać,'), ['pisać']);
+    T.eq(V.find(idx, 'pisać.'), ['pisać']);
   });
   T.test('find returns every headword sharing the folded key, in data order', () => {
     T.eq(V.find(idx, 'zyc'), ['żyć', 'zyć']);
@@ -28,6 +35,7 @@
     T.eq(V.aspectFor(items, 'pisać'), null);
   });
   T.test('load fetches once and caches the promise', async () => {
+    V._reset();
     let n = 0;
     const f = () => { n++; return Promise.resolve({ ok: true, json: () => Promise.resolve(data) }); };
     const a = await V.load(f, 'x.json');
@@ -47,6 +55,17 @@
     const ix = await V.load(good);
     T.eq(n, 2);
     T.ok(V.entry(ix, 'żyć') !== null);
+    V._reset();
+  });
+  T.test('load recovers after a rejecting or throwing fetch', async () => {
+    const good = () => Promise.resolve({ ok: true, json: () => Promise.resolve(data) });
+    for (const bad of [() => Promise.reject(new Error('net')), () => { throw new Error('sync'); }]) {
+      V._reset();
+      let failed = false;
+      try { await V.load(bad); } catch (e) { failed = true; }
+      T.ok(failed);
+      T.ok(V.entry(await V.load(good), 'bać') !== null);
+    }
     V._reset();
   });
 })();

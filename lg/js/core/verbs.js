@@ -1,6 +1,6 @@
 (function (LG) {
   // Verb lookup over data/verbs.json ('pisać/BHJ' entries) and aspect lookup over loaded word rows.
-  const SIE = /^się\s+|\s+się$/;
+  const SIE = /^si[eę]\s+|\s+si[eę]$/;
 
   function key(s) {
     return LG.text.fold(s, 'pl');
@@ -30,7 +30,7 @@
   }
 
   function find(idx, query) {
-    const q = LG.text.lower(LG.text.normalizeCell(String(query == null ? '' : query))).replace(SIE, '').trim();
+    const q = LG.text.stripEdges(LG.text.lower(LG.text.normalizeCell(String(query == null ? '' : query)))).replace(SIE, '').trim();
     if (!q) return [];
     return (idx.byKey.get(key(q)) || []).slice();
   }
@@ -67,5 +67,6 @@
     return p;
   }
 
+  // _reset is test-only: it clears the load cache.
   LG.verbs = { index, find, entry, aspectFor, load, _reset() { cached = null; } };
 })(globalThis.LG = globalThis.LG || {});
