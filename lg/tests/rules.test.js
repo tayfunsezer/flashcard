@@ -94,4 +94,20 @@
     const a5 = LG.conj.analyse('widzieć', ['widzę', 'widzisz', 'widzi', 'widzimy', 'widzicie', 'widzą'], P);
     T.eq([a5.patternId, a5.tier], ['iec-widziec', 'regular']);
   });
+  T.test('tierFor: known letter changes keep the tier, unknown ones mean learn whole', () => {
+    const an = (tier, changes) => ({ patternId: 'ac-pisac', tier, slots: [], changes, exceptions: [] });
+    T.eq(R.tierFor(an('change', ['s → sz'])), 'change');
+    T.eq(R.tierFor(an('change', ['śc → szcz'])), 'change');
+    T.eq(R.tierFor(an('change', ['r → rz'])), 'change');
+    T.eq(R.tierFor(an('change', ['ech → ad', 'ch → dzi'])), 'whole');
+    T.eq(R.tierFor(an('change', ['t → tan'])), 'whole');
+    T.eq(R.tierFor(an('change', ['r → ior', 'r → ierz'])), 'whole');
+    T.eq(R.tierFor(an('regular', [])), 'regular');
+    T.eq(R.tierFor({ patternId: null, tier: 'whole', slots: null, changes: [], exceptions: [] }), 'whole');
+    for (const c of R.LETTER_CHANGES) T.ok(R.KNOWN_CHANGES.includes(c.change), 'known ' + c.change);
+  });
+  T.test('the cheat sheet has every letter change of the spec', () => {
+    T.eq(R.LETTER_CHANGES.map((c) => c.change), ['s → sz', 'z → ż', 'k → cz', 't → cz', 'w → j', 'r → ior', 'śc → szcz', 'źdz → żdż']);
+    for (const ch of ['t → cz', 'śc → szcz']) T.ok(R.DRILL.some((d) => d[2] === ch), 'drill ' + ch);
+  });
 })();

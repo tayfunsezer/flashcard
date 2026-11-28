@@ -33,11 +33,13 @@ const ordered = (p) => /(ę|m)$/.test(p[0]) && p[1].endsWith('sz') && p[3].endsW
 
 const rows = [];
 const bySig = new Map();
-let noPresent = 0;
+const noPresent = [];
+const imperativeOff = [];
 const misordered = [];
 for (const [word, flags] of idx.flags) {
   const f = LG.morph.forms(data, { word, flags });
-  if (!f.present) { noPresent++; continue; }
+  if (f.imperative && !(f.imperative[1].endsWith('my') && f.imperative[2].endsWith('cie'))) imperativeOff.push(word);
+  if (!f.present) { noPresent.push(word); continue; }
   if (!ordered(f.present)) misordered.push(word);
   const e = endOf(word);
   if (!bySig.has(e)) bySig.set(e, new Map());
@@ -45,7 +47,8 @@ for (const [word, flags] of idx.flags) {
   rows.push({ word, analysis: LG.conj.analyse(word, f.present, R.PATTERNS), past: f.past, present: f.present });
 }
 
-console.log('verbs ' + idx.flags.size + ', with a present ' + rows.length + ', no present ' + noPresent);
+console.log('verbs ' + idx.flags.size + ', with a present ' + rows.length + ', no present ' + noPresent.length + ': ' + noPresent.join(', '));
+console.log('imperative out of ty, my, wy order: ' + imperativeOff.length + ' ' + imperativeOff.slice(0, 4).join(', '));
 console.log('present slots out of ja..oni order (morph data): ' + misordered.length + ' e.g. ' + misordered.slice(0, 4).join(', '));
 const pastOff = rows.filter((r) => r.past && !(r.past[0].endsWith('łem') && r.past[1].endsWith('łam') && r.past[4].endsWith('ł') && r.past[11].endsWith('li')));
 console.log('past slots out of -łem, -łam ... order (morph data): ' + pastOff.length + ' e.g. ' + pastOff.slice(0, 4).map((r) => r.word).join(', '));
@@ -58,7 +61,7 @@ for (const [e, m] of bySig) {
 }
 
 console.log('\n== Patterns');
-const stats = new Map(R.PATTERNS.map((p) => [p.id, { n: 0, reg: 0, chg: 0, exc: 0, excWords: [] }]));
+const stats = new Map(R.PATTERNS.map((p) => [p.id, { n: 0, reg: 0, chg: 0, exc: 0, whole: 0, excWords: [] }]));
 const unmatched = new Map();
 const changes = new Map();
 for (const r of rows) {
@@ -69,21 +72,23 @@ for (const r of rows) {
   }
   const s = stats.get(a.patternId);
   s.n++;
+  if (R.tierFor(a) === 'whole') s.whole++;
   if (a.exceptions.length) { s.exc++; s.excWords.push(r.word + ':' + a.exceptions.map((i) => r.present[i]).join('/')); } else if (a.tier === 'change') s.chg++;
   else s.reg++;
   for (const c of a.changes) add(changes, a.patternId + '  ' + c, r.word);
 }
 const ev = R.evidence(rows);
-console.log('id'.padEnd(14) + 'verbs'.padStart(7) + 'regular'.padStart(9) + 'change'.padStart(8) + 'except'.padStart(8) + 'pres%'.padStart(7) + 'past%'.padStart(7) + '  badge');
+console.log('id'.padEnd(14) + 'verbs'.padStart(7) + 'regular'.padStart(9) + 'change'.padStart(8) + 'except'.padStart(8) + 'whole*'.padStart(8) + 'pres%'.padStart(7) + 'past%'.padStart(7) + '  badge');
 let matched = 0;
 for (const p of R.PATTERNS) {
   const s = stats.get(p.id);
   const e = ev.get(p.id) || { presentPct: 0, pastPct: 0 };
   matched += s.n;
-  console.log(p.id.padEnd(14) + String(s.n).padStart(7) + String(s.reg).padStart(9) + String(s.chg).padStart(8) + String(s.exc).padStart(8)
+  console.log(p.id.padEnd(14) + String(s.n).padStart(7) + String(s.reg).padStart(9) + String(s.chg).padStart(8) + String(s.exc).padStart(8) + String(s.whole).padStart(8)
     + String(e.presentPct).padStart(7) + String(e.pastPct).padStart(7) + '  ' + p.badge + (s.exc ? '   exceptions: ' + s.excWords.slice(0, 8).join(', ') + (s.exc > 8 ? ' ...' : '') : ''));
   if (s.n === 0) problems.push('pattern ' + p.id + ' matches no verb');
 }
+console.log('(whole* = learn whole by LG.rules.tierFor: an unknown change label)');
 console.log('matched ' + matched + ' of ' + rows.length + ', unmatched ' + (rows.length - matched));
 
 console.log('\n== Unmatched verbs: commonest (ending | last 3 letters of the six forms) (top ' + (TOP * 2) + ')');

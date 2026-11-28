@@ -50,8 +50,8 @@
       label: '-ać → -ę, -esz', badge: 'change', example: 'pisać',
       past: 'Drop -ć and add -łem, -łam ...; the base is the one of the infinitive again: pisałem, pisała, pisali.',
       imperative: 'The changed base alone: pisz, piszmy, piszcie.',
-      explainEn: 'Verbs in -ać where the last letter of the base changes before -ę, -esz ...: s becomes sz (pisać → piszę), z becomes ż (kazać → każę), k becomes cz (płakać → płaczę), w becomes j (dawać → daję).',
-      explainTr: '-ać ile biten ve kişi ekinden önce bir harfi değişen fiiller: s→sz, z→ż, k→cz, w→j (pisać → piszę); Türkçedeki gitmek → gidiyorum (t→d) gibi. Geçmişte kök mastardaki haline döner (pisał). Emir kipi kökün kendisidir: pisz.',
+      explainEn: 'Verbs in -ać where the last letter of the base changes before -ę, -esz ...: s becomes sz (pisać → piszę), z becomes ż (kazać → każę), k becomes cz (płakać → płaczę), t becomes cz (szeptać → szepczę), w becomes j (dawać → daję).',
+      explainTr: '-ać ile biten ve kişi ekinden önce bir harfi değişen fiiller: s→sz, z→ż, k→cz, t→cz, w→j (pisać → piszę); Türkçedeki gitmek → gidiyorum (t→d) gibi. Geçmişte kök mastardaki haline döner (pisał). Emir kipi kökün kendisidir: pisz.',
       exceptions: '',
     }),
     pat('ec-taniec', '-eć', 'eć', 'eję ejesz eje ejemy ejecie eją', {
@@ -130,8 +130,8 @@
       label: '-ić → -ę, -isz', badge: 'regular', example: 'płacić',
       past: 'Drop -ć and add -łem, -łam ...: płaciłem, płaciła, płacili.',
       imperative: 'The base alone, softened: płać, płaćmy, płaćcie; proś, woź.',
-      explainEn: 'Verbs in -ić: drop -ić and add -ę, -isz, -i, -imy, -icie, -ą (płacić → płacę, płacisz). In many, a letter changes in "ja" and "oni" only: s becomes sz (prosić → proszę), z becomes ż (wozić → wożę), źdz becomes żdż (jeździć → jeżdżę).',
-      explainTr: '-ić ile biten fiiller (płacić → płacę, płacisz). Birçoğunda yalnızca "ja" ve "oni" biçiminde bir harf değişir: s→sz (prosić → proszę), z→ż (wozić → wożę), źdz→żdż (jeździć → jeżdżę). Geçmiş: płacił, płacili. Emir: płać.',
+      explainEn: 'Verbs in -ić: drop -ić and add -ę, -isz, -i, -imy, -icie, -ą (płacić → płacę, płacisz). In many, a letter changes in "ja" and "oni" only: s becomes sz (prosić → proszę), z becomes ż (wozić → wożę), śc becomes szcz (puścić → puszczę), źdz becomes żdż (jeździć → jeżdżę).',
+      explainTr: '-ić ile biten fiiller (płacić → płacę, płacisz). Birçoğunda yalnızca "ja" ve "oni" biçiminde bir harf değişir: s→sz (prosić → proszę), z→ż (wozić → wożę), śc→szcz (puścić → puszczę), źdz→żdż (jeździć → jeżdżę). Geçmiş: płacił, płacili. Emir: płać.',
       exceptions: '',
     }),
     pat('yc-wierzyc', '-ić / -yć', 'yć', 'ę ysz y ymy ycie ą', {
@@ -199,18 +199,35 @@
     { change: 's → sz', endsIn: '-ać, -ić', examples: 'pisać → piszę, prosić → proszę' },
     { change: 'z → ż', endsIn: '-ać, -ić', examples: 'pokazać → pokażę, wozić → wożę' },
     { change: 'k → cz', endsIn: '-ać', examples: 'skakać → skaczę, płakać → płaczę' },
+    { change: 't → cz', endsIn: '-tać', examples: 'szeptać → szepczę, deptać → depczę' },
     { change: 'w → j', endsIn: '-wać', examples: 'dawać → daję, wstawać → wstaję' },
     { change: 'r → ior', endsIn: '-brać', examples: 'zabrać → zabiorę, wybrać → wybiorę' },
+    { change: 'śc → szcz', endsIn: '-ścić', examples: 'puścić → puszczę, czyścić → czyszczę' },
     { change: 'źdz → żdż', endsIn: '-ździć', examples: 'jeździć → jeżdżę' },
   ];
+
+  // Further labels LG.conj.analyse reports that are real letter changes in the data (r → rz: karać → karzę;
+  // s → ś: gasnąć → gaśniesz; z → ź: grzęznąć → grzęźniesz; c → cz: czcić → czczę; zd → żdż: gwizdać → gwiżdżę;
+  // w → wi: rwać → rwiesz; s → si: ssać → ssiesz; g → ż: łgać → łżę). Labels such as 'ech → ad' (jechać),
+  // 't → tan' (dostać) or 'r → ierz' (brać) are a different base, not a letter change, so they stay unknown.
+  const KNOWN_CHANGES = LETTER_CHANGES.map((c) => c.change)
+    .concat(['r → rz', 's → ś', 'z → ź', 'c → cz', 'zd → żdż', 'w → wi', 's → si', 'g → ż']);
+
+  // The tier the verb page shows: a change the cheat sheet cannot explain means the verb is learned whole.
+  function tierFor(analysis) {
+    if (!analysis || analysis.tier === 'whole') return 'whole';
+    if ((analysis.changes || []).some((c) => !KNOWN_CHANGES.includes(c))) return 'whole';
+    return analysis.tier;
+  }
 
   const DRILL = [
     ['pisać', 'piszę', 's → sz'], ['prosić', 'proszę', 's → sz'],
     ['pokazać', 'pokażę', 'z → ż'], ['wozić', 'wożę', 'z → ż'],
     ['skakać', 'skaczę', 'k → cz'], ['płakać', 'płaczę', 'k → cz'],
+    ['szeptać', 'szepczę', 't → cz'], ['deptać', 'depczę', 't → cz'],
     ['dawać', 'daję', 'w → j'], ['wstawać', 'wstaję', 'w → j'],
     ['zabrać', 'zabiorę', 'r → ior'], ['wybrać', 'wybiorę', 'r → ior'],
-    ['jeździć', 'jeżdżę', 'źdz → żdż'],
+    ['puścić', 'puszczę', 'śc → szcz'], ['jeździć', 'jeżdżę', 'źdz → żdż'],
   ];
 
   // Past forms in the order -łem, -łam, -łeś, -łaś, -ł, -ła, -ło, -liśmy, -łyśmy, -liście, -łyście, -li, -ły.
@@ -253,5 +270,5 @@
     return out;
   }
 
-  LG.rules = { PATTERNS, GROUPS, GROUP_NOTES, START, LETTER_CHANGES, DRILL, pastPredicted, evidence };
+  LG.rules = { PATTERNS, GROUPS, GROUP_NOTES, START, LETTER_CHANGES, KNOWN_CHANGES, DRILL, tierFor, pastPredicted, evidence };
 })(globalThis.LG = globalThis.LG || {});
