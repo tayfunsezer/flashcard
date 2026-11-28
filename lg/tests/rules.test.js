@@ -41,7 +41,7 @@
   T.test('letter changes and drill agree', () => {
     const labels = R.LETTER_CHANGES.map((c) => c.change);
     T.ok(labels.length > 0);
-    for (const c of R.LETTER_CHANGES) T.ok(/^\S+ → \S+$/.test(c.change) && c.endsIn && c.examples, c.change);
+    for (const c of R.LETTER_CHANGES) T.ok(/^\S+ → \S+( \/ \S+)?$/.test(c.change) && c.endsIn && c.examples, c.change);
     for (const [inf, ja, ch] of R.DRILL) T.ok(inf && ja && labels.includes(ch), inf + ' ' + ch);
   });
 
@@ -101,13 +101,27 @@
     T.eq(R.tierFor(an('change', ['r → rz'])), 'change');
     T.eq(R.tierFor(an('change', ['ech → ad', 'ch → dzi'])), 'whole');
     T.eq(R.tierFor(an('change', ['t → tan'])), 'whole');
-    T.eq(R.tierFor(an('change', ['r → ior', 'r → ierz'])), 'whole');
+    T.eq(R.tierFor(an('change', ['r → ior', 'r → ierz'])), 'change');
+    T.eq(R.tierFor(an('change', ['r → ierz'])), 'whole');
+    T.eq(R.tierFor(an('change', ['r → ior'])), 'whole');
+    T.eq(R.tierFor(an('change', ['r → ior', 'r → ierz', 't → tan'])), 'whole');
     T.eq(R.tierFor(an('regular', [])), 'regular');
     T.eq(R.tierFor({ patternId: null, tier: 'whole', slots: null, changes: [], exceptions: [] }), 'whole');
     for (const c of R.LETTER_CHANGES) T.ok(R.KNOWN_CHANGES.includes(c.change), 'known ' + c.change);
   });
   T.test('the cheat sheet has every letter change of the spec', () => {
-    T.eq(R.LETTER_CHANGES.map((c) => c.change), ['s → sz', 'z → ż', 'k → cz', 't → cz', 'w → j', 'r → ior', 'śc → szcz', 'źdz → żdż']);
+    T.eq(R.LETTER_CHANGES.map((c) => c.change), ['s → sz', 'z → ż', 'k → cz', 't → cz', 'w → j', 'r → ior / ierz', 'śc → szcz', 'źdz → żdż']);
     for (const ch of ['t → cz', 'śc → szcz']) T.ok(R.DRILL.some((d) => d[2] === ch), 'drill ' + ch);
+  });
+  T.test('changeLabels joins the r → ior / ierz pair into the cheat sheet label', () => {
+    T.eq(R.changeLabels(['r → ior', 'r → ierz']), ['r → ior / ierz']);
+    T.eq(R.changeLabels(['r → ierz']), ['r → ierz']);
+    T.eq(R.changeLabels(['s → sz']), ['s → sz']);
+    T.eq(R.changeLabels([]), []);
+    T.ok(R.LETTER_CHANGES.some((c) => c.change === 'r → ior / ierz' && c.examples.includes('zabrać → zabiorę, zabierzesz')));
+    T.ok(R.DRILL.filter((d) => /brać$/.test(d[0])).every((d) => d[2] === 'r → ior / ierz'));
+  });
+  T.test('teaching text has no unverified imperative woź', () => {
+    for (const p of R.PATTERNS) T.ok(!/(^|[^\p{L}])woź(?!\p{L})/u.test(p.imperative + ' ' + p.explainEn + ' ' + p.explainTr), p.id);
   });
 })();

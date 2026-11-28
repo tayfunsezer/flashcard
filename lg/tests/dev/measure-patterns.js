@@ -119,12 +119,16 @@ for (const [inf, ja, change] of R.DRILL) {
   const r = byWord.get(inf);
   const a = r && r.analysis;
   const slot = a && a.slots && a.slots[0];
-  const got = slot && slot.changed ? a.changes.find((c) => c.endsWith(' → ' + slot.changed)) : null;
-  const ok = r && r.present[0] === ja && got === change && labels.has(change);
-  console.log((ok ? 'ok   ' : 'FAIL ') + inf + ' → ' + (r ? r.present[0] : 'no present') + '  label ' + got + ' (want ' + ja + ', ' + change + ')');
+  const jaLabel = slot && slot.changed ? a.changes.find((c) => c.endsWith(' → ' + slot.changed)) : null;
+  // The drill label is the cheat sheet row: the ja slot's change, or a pair row that starts with it.
+  const got = jaLabel ? R.changeLabels(a.changes).find((c) => c === jaLabel || c.startsWith(jaLabel + ' / ')) : null;
+  const tier = a ? R.tierFor(a) : 'none';
+  const ok = r && r.present[0] === ja && got === change && labels.has(change) && tier !== 'whole';
+  console.log((ok ? 'ok   ' : 'FAIL ') + inf + ' → ' + (r ? r.present[0] : 'no present') + '  label ' + got + '  tierFor ' + tier + ' (want ' + ja + ', ' + change + ')');
   if (!ok) problems.push('drill ' + inf);
 }
-for (const c of R.LETTER_CHANGES) if (![...changes.keys()].some((k) => k.endsWith('  ' + c.change))) problems.push('letter change ' + c.change + ' never reported');
+const rowsSeen = new Set(rows.flatMap((r) => R.changeLabels(r.analysis.changes)));
+for (const c of R.LETTER_CHANGES) if (!rowsSeen.has(c.change)) problems.push('letter change ' + c.change + ' never reported');
 
 if (problems.length) {
   console.error('\nFAIL:\n  ' + problems.join('\n  '));
