@@ -12,6 +12,8 @@
     ctx: null,
     current: null,
     filters: { dateFrom: '', dateTo: '', categories: [] },
+    // Row picker: ids picked for a one-off practice round or export. In memory only (never saved).
+    picked: new Set(),
     // Set by Cloze, Multiple Choice and Flashcards: lets Refresh update the running round instead of ending it.
     activeRound: null,
     // Answers loaded from Claude (see LG.claude): { version, byId, lastRequest }.
@@ -19,7 +21,7 @@
   };
 
   function rebuildCtx() {
-    if (!app.dataset) { app.ctx = null; return null; }
+    if (!app.dataset) { app.ctx = null; app.picked = new Set(); return null; }
     const items = app.dataset.items;
     const { langSource, langTarget } = app.state.settings;
     const kinds = new Map();
@@ -33,6 +35,7 @@
     const aspectIds = new Set(LG.aspect.pairIds(items));
     app.ctx = { items, langSource, langTarget, rarity, kinds, itemsById, mcIds, aspectIds };
     pruneStudySet(itemsById);
+    app.picked = LG.picked.prune(app.picked, items);
     return app.ctx;
   }
 
@@ -114,6 +117,7 @@
       const set = app.state.studySet;
       return set && set.game === game ? set.queue.slice() : [];
     }
+    if (mode === 'picked') return LG.play.startRound(LG.picked.gameIds(app.ctx.items, app.picked, game, app.ctx.langTarget, app.ctx.mcIds).ids);
     const f = app.filters;
     const pool = LG.words.filterItems(app.ctx.items, { dateFrom: f.dateFrom || null, dateTo: f.dateTo || null, categories: f.categories });
     const ids = LG.play.eligibleIds(pool, game, app.ctx.langTarget, app.ctx.mcIds, app.ctx.aspectIds);
