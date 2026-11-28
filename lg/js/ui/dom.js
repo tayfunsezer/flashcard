@@ -89,5 +89,13 @@
     return Promise.race([Promise.resolve(promise).catch(() => fallback), new Promise((r) => setTimeout(() => r(fallback), ms))]);
   }
 
-  LG.dom = { h, clear, download, pickFile, pickFileWithHandle, withTimeout };
+  // Collapsible box: <details class="fold"> closed unless opts.open; the +/− marker is CSS.
+  function fold(title, body, opts) {
+    const o = opts || {};
+    return h('details', { class: 'fold' + (o.className ? ' ' + o.className : ''), open: o.open === true },
+      h('summary', null, title),
+      h('div', { class: 'fold-body' }, body));
+  }
+
+  LG.dom = { h, clear, download, pickFile, pickFileWithHandle, withTimeout, fold };
 })(globalThis.LG = globalThis.LG || {});
