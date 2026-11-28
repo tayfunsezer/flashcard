@@ -23,6 +23,7 @@
   let index = null;
   let tab = 'lookup';
   let lastWord = null;
+  let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
   let mode = 'ending';
   const similar = { lists: new Map(), cursor: 0, words: null, queue: Promise.resolve() };
 
@@ -343,6 +344,15 @@
 
   LG.screens.verbs = {
     tabs: TABS,
+    // Helpers for the other tabs: the loaded index (null until loaded), badge, Türkçe toggle, and a way to open a verb in Look up.
+    loadedIndex: () => index,
+    badge,
+    turkish,
+    openVerb(word) {
+      tab = 'lookup';
+      lastWord = word;
+      if (redraw) redraw();
+    },
     render(root) {
       const app = LG.app;
       const screen = h('div', { class: 'screen' });
@@ -360,6 +370,7 @@
         TABS.map((t) => h('button', { class: 'btn', type: 'button', role: 'tab', 'aria-selected': String(t.id === tab), 'aria-pressed': String(t.id === tab),
           onclick: () => { tab = t.id; drawTabs(); drawTab(inner); } }, t.label))));
 
+      redraw = () => { if (index && screen.isConnected) { drawTabs(); drawTab(inner); } };
       const start = () => {
         if (index) {
           clear(content).append(tabsHost, inner);
