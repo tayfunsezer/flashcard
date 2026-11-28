@@ -1,0 +1,114 @@
+(function (LG) {
+  const API = 'https://pl.wiktionary.org/w/api.php';
+  const WIKI = 'https://pl.wiktionary.org/wiki/';
+  const TEMPLATE = 'odmiana-czasownik-polski';
+
+  function url(title) {
+    return API + '?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
+  }
+
+  // The text of the first {{odmiana-czasownik-polski ...}} (balanced braces), or null.
+  function templateBody(text) {
+    const start = text.search(/\{\{\s*odmiana-czasownik-polski\s*(\||\n|\})/);
+    if (start < 0) return null;
+    let depth = 0;
+    for (let i = start; i < text.length - 1; i++) {
+      const two = text.substr(i, 2);
+      if (two === '{{') { depth++; i++; } else if (two === '}}') { depth--; i++; if (depth === 0) return text.slice(start + 2, i - 1); }
+    }
+    return null;
+  }
+
+  // Split on top-level pipes only (not inside {{ }} or [[ ]]); returns { name: value }.
+  function fields(body) {
+    const out = {};
+    const parts = [];
+    let depth = 0;
+    let cur = '';
+    for (let i = 0; i < body.length; i++) {
+      const two = body.substr(i, 2);
+      if (two === '{{' || two === '[[') { depth++; cur += two; i++; continue; }
+      if (two === '}}' || two === ']]') { depth--; cur += two; i++; continue; }
+      if (body[i] === '|' && depth === 0) { parts.push(cur); cur = ''; continue; }
+      cur += body[i];
+    }
+    parts.push(cur);
+    for (const p of parts.slice(1)) {
+      const eq = p.indexOf('=');
+      if (eq < 0) continue;
+      out[p.slice(0, eq).trim()] = p.slice(eq + 1).trim();
+    }
+    return out;
+  }
+
+  // The aspect partner from the meaning line, e.g. "''czasownik przechodni niedokonany'' ({{dk}} [[napisać]])".
+  function partnerOf(text) {
+    const m = /''czasownik[^\n]*?\(\{\{(?:dk|ndk)\}\}\s*\[\[([^\]|#]+)/.exec(text);
+    return m ? m[1].trim() : null;
+  }
+
+  function stripEnd(s, end) { return s.endsWith(end) ? s.slice(0, -end.length) : null; }
+
+  // 13 past forms in the LG.morph slot order from masculine, feminine and plural forms.
+  function buildPast(f, p) {
+    const ł = f[p.m], fem = f[p.f], pl = f[p.p], first = f[p.first];
+    if (!ł || !fem || !pl) return null;
+    const femO = stripEnd(fem, 'ła');
+    const plStem = stripEnd(pl, 'li');
+    if (femO === null || plStem === null) return null;
+    const plF = plStem + 'ły';
+    return [first || ł + 'em', fem + 'm', ł + 'eś', fem + 'ś', ł, fem, femO + 'ło', pl + 'śmy', plF + 'śmy', pl + 'ście', plF + 'ście', pl, plF];
+  }
+
+  // Parse a verb page's wikitext; null when it has no verb conjugation template.
+  function parse(wikitext) {
+    if (typeof wikitext !== 'string') return null;
+    const body = templateBody(wikitext);
+    if (body === null) return null;
+    const f = fields(body);
+    const perfective = f.dokonany === 'tak' ? true : f.dokonany === 'nie' ? false : null;
+    const pre = perfective ? 'zrob' : 'rob';
+    // Field names follow the model verb: robić/robię/robi/robią (imperfective) or zrobić/zrobię/… (perfective).
+    const inf = f[pre + 'ić'] || f.robić || f.zrobić;
+    const g = (name) => (f[name] ? f[name] : null);
+    const ja = g(pre + 'ię'), on = g(pre + 'i'), oni = g(pre + 'ią');
+    // Wiktionary gives only ja, on and oni; ty, my and wy are formed from the 3rd person singular (not for być).
+    let present = null;
+    if (ja && on && oni && on !== 'jest') present = [ja, on + 'sz', on, on + 'my', on + 'cie', oni];
+    const past = buildPast(f, { first: pre + 'iłem', m: pre + 'ił', f: pre + 'iła', p: pre + 'ili' });
+    const ty = g(perfective ? 'zrób' : 'rób');
+    const imperative = ty ? [ty, ty + 'my', ty + 'cie'] : null;
+    const heading = /^==\s*([^\n(=]+?)\s*\(\s*\{\{język polski\}\}/m.exec(wikitext);
+    const word = inf || (heading ? heading[1] : null);
+    if (!word) return null;
+    return { word, perfective, present, past, imperative, partner: partnerOf(wikitext) };
+  }
+
+  // Fetch and parse one verb. Never throws.
+  async function fetchVerb(title, fetchFn) {
+    const t = typeof title === 'string' ? title.trim() : '';
+    if (!t) return { error: 'notfound' };
+    let res;
+    try {
+      res = await (fetchFn || globalThis.fetch)(url(t));
+    } catch (e) {
+      return { error: 'network' };
+    }
+    if (!res || res.status === 429) return { error: res ? 'ratelimit' : 'network' };
+    if (!res.ok) return { error: 'network' };
+    let text;
+    try {
+      const json = await res.json();
+      const pg = json && json.query && json.query.pages && json.query.pages[0];
+      if (!pg || pg.missing) return { error: 'notfound' };
+      text = pg.revisions[0].slots.main.content;
+    } catch (e) {
+      return { error: 'notfound' };
+    }
+    const p = parse(text);
+    if (!p) return { error: 'notfound' };
+    return { entry: { word: p.word, perfective: p.perfective, present: p.present, alt: [], past: p.past, imperative: p.imperative, partner: p.partner, source: 'wiktionary', url: WIKI + encodeURIComponent(t) } };
+  }
+
+  LG.wikt = { url, parse, fetchVerb };
+})(globalThis.LG = globalThis.LG || {});
