@@ -206,7 +206,7 @@
         function boardDone() {
           stopTimer();
           live = null;
-          const res = ids.length ? LG.play.matchBoard(app.state, { ids, missedIds: board.missed, seconds: elapsed() }, Date.now())
+          const res = ids.length && mode !== 'picked' ? LG.play.matchBoard(app.state, { ids, missedIds: board.missed, seconds: elapsed() }, Date.now())
             : { state: app.state, xp: 0 };
           app.setState(res.state);
           total.xp += res.xp;
@@ -240,8 +240,8 @@
 
       function finish() {
         document.removeEventListener('keydown', keydown);
-        app.setState(LG.play.completeRound(app.state, LG.dates.todayISO()));
-        const moved = total.touched
+        if (mode !== 'picked') app.setState(LG.play.completeRound(app.state, LG.dates.todayISO()));
+        const moved = mode === 'picked' ? [] : total.touched
           .map((id) => ({ id, from: total.boxBefore.get(id), to: app.state.progress[id].box }))
           .filter((m) => m.from !== m.to);
         app.go('summary', {

@@ -40,12 +40,15 @@
   // Study mode keeps the LG.study queue (which already re-queues misses); every answer counts there, as before.
   function roundTracker(mode, ids) {
     const study = mode === 'study';
+    const practice = mode === 'picked';
     let r = LG.round.create(study ? [] : ids);
     const studyFirst = new Map();
     const kept = new Map();
     const later = []; // study mode: words skipped for now (the study queue itself lives in the saved state)
     const unlater = (id) => { const i = later.indexOf(id); if (i >= 0) later.splice(i, 1); };
     return {
+      // Picked rounds are practice-only: the games write no progress, XP or streak for them.
+      practice,
       current: () => LG.round.current(r),
       // Whether this answer goes through answerPrompt and the tallies.
       counts: (id) => study || LG.round.isFirst(r, id),
@@ -173,17 +176,21 @@
   function answerWord({ id, result, revisit, round, track, rotate }) {
     const app = LG.app;
     let st = app.state;
+    const practice = track.practice;
     const had = round.before.has(id) ? track.counted(id) : undefined;
     if (revisit && had !== undefined) {
       if ((had === 'wrong') === (result === 'wrong')) return { xp: 0, left: false };
-      app.setState(LG.play.reanswerPrompt(st, id, round.before.get(id), result, Date.now()));
+      if (!practice) app.setState(LG.play.reanswerPrompt(st, id, round.before.get(id), result, Date.now()));
       round[had] -= 1;
       round[result] += 1;
       track.reanswer(id, result);
       return { xp: 0, left: false };
     }
     let xp = 0;
-    if (track.counts(id)) {
+    if (track.counts(id) && practice) {
+      round.before.set(id, null); // marks the word as answered; nothing is saved
+      round[result] += 1;
+    } else if (track.counts(id)) {
       if (!round.from.has(id)) {
         round.from.set(id, (st.progress[id] && st.progress[id].box) || 0);
         round.before.set(id, st.progress[id]);
@@ -197,6 +204,7 @@
       round[result] += 1;
     }
     const left = track.record(id, result);
+    if (practice) return { xp, left };
     if (left && rotate) st = LG.play.advanceRotation(st, id);
     app.setState(st);
     return { xp, left };
@@ -272,7 +280,7 @@
 
       function finish() {
         document.removeEventListener('keydown', keydown);
-        app.setState(LG.play.completeRound(app.state, LG.dates.todayISO()));
+        if (!track.practice) app.setState(LG.play.completeRound(app.state, LG.dates.todayISO()));
         const moved = round.touched
           .map((id) => ({ id, from: round.from.get(id), to: app.state.progress[id].box }))
           .filter((m) => m.from !== m.to);
@@ -362,7 +370,9 @@
           const result = giveUp ? 'wrong' : whole || multi ? LG.answer.checkWhole(input.value, expected, lang) : LG.answer.checkAnswer(input.value, expected, lang);
           let st = app.state;
           let xp = 0;
-          if (track.counts(id)) {
+          if (track.counts(id) && track.practice) {
+            round[result] += 1;
+          } else if (track.counts(id)) {
             if (!round.from.has(id)) {
               round.from.set(id, (st.progress[id] && st.progress[id].box) || 0);
               round.touched.push(id);
@@ -375,8 +385,8 @@
             round[result] += 1;
           }
           // Repeats blank the same word: rotation moves on once the word has left the round.
-          if (track.record(id, result) && !whole) st = LG.play.advanceRotation(st, id);
-          app.setState(st);
+          if (track.record(id, result) && !whole && !track.practice) st = LG.play.advanceRotation(st, id);
+          if (!track.practice) app.setState(st);
           feedback(result, xp, giveUp ? '' : input.value.trim());
         }
 

@@ -64,7 +64,7 @@
 
       function finish() {
         document.removeEventListener('keydown', keydown);
-        app.setState(LG.play.completeRound(app.state, LG.dates.todayISO()));
+        if (!track.practice) app.setState(LG.play.completeRound(app.state, LG.dates.todayISO()));
         const moved = round.touched
           .map((id) => ({ id, from: round.from.get(id), to: app.state.progress[id].box }))
           .filter((m) => m.from !== m.to);
