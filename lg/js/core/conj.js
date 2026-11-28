@@ -69,5 +69,20 @@
     return LG.answer.checkAnswer(typed, expected, 'pl');
   }
 
-  LG.conj = { analyse, promptFor, grade };
+  // Past table rows: [masculine slot, feminine slot] per person; slot 6 (-ło) is not shown.
+  // In the plural, "masculine" is the form for a group with at least one man.
+  const PAST_ROWS = [['ja', 0, 1], ['ty', 2, 3], ['on / ona', 4, 5], ['my', 7, 8], ['wy', 9, 10], ['oni / one', 11, 12]];
+  function pastRows(past) {
+    if (!Array.isArray(past) || past.length !== 13) return [];
+    return PAST_ROWS.map(([who, m, f]) => ({ who, m: past[m], f: past[f] }));
+  }
+
+  // perfective: true, false or null (aspect not known).
+  function tenseLabel(perfective) {
+    if (perfective === true) return 'Future';
+    if (perfective === false) return 'Present';
+    return 'Present (future for perfective verbs)';
+  }
+
+  LG.conj = { analyse, promptFor, grade, pastRows, tenseLabel };
 })(globalThis.LG = globalThis.LG || {});

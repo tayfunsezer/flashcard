@@ -6,7 +6,7 @@
     return LG.text.fold(s, 'pl');
   }
 
-  // Pure: headword -> merged flags, plus folded key -> headwords in data order.
+  // Pure: headword -> merged flags, plus folded key -> headwords in data order; data is kept for LG.morph.forms.
   function index(data) {
     const flags = new Map();
     const byKey = new Map();
@@ -26,7 +26,7 @@
         byKey.get(k).push(word);
       }
     }
-    return { flags, byKey };
+    return { flags, byKey, data };
   }
 
   function find(idx, query) {

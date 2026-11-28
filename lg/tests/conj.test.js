@@ -82,4 +82,25 @@
     T.eq(C.grade('pisze', 'piszę'), 'almost');
     T.eq(C.grade('', 'piszę'), 'wrong');
   });
+  T.test('pastRows pairs masculine and feminine per person and skips -ło', () => {
+    const past = ['pisałem', 'pisałam', 'pisałeś', 'pisałaś', 'pisał', 'pisała', 'pisało',
+      'pisaliśmy', 'pisałyśmy', 'pisaliście', 'pisałyście', 'pisali', 'pisały'];
+    T.eq(C.pastRows(past), [
+      { who: 'ja', m: 'pisałem', f: 'pisałam' },
+      { who: 'ty', m: 'pisałeś', f: 'pisałaś' },
+      { who: 'on / ona', m: 'pisał', f: 'pisała' },
+      { who: 'my', m: 'pisaliśmy', f: 'pisałyśmy' },
+      { who: 'wy', m: 'pisaliście', f: 'pisałyście' },
+      { who: 'oni / one', m: 'pisali', f: 'pisały' },
+    ]);
+  });
+  T.test('pastRows returns [] for missing or short input', () => {
+    T.eq(C.pastRows(null), []);
+    T.eq(C.pastRows(['a', 'b']), []);
+  });
+  T.test('tenseLabel follows the aspect', () => {
+    T.eq(C.tenseLabel(false), 'Present');
+    T.eq(C.tenseLabel(true), 'Future');
+    T.eq(C.tenseLabel(null), 'Present (future for perfective verbs)');
+  });
 })();

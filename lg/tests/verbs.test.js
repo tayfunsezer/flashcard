@@ -7,6 +7,9 @@
     T.eq(V.entry(idx, 'pisać'), { word: 'pisać', flags: 'BHJY' });
     T.eq(V.entry(idx, 'kot'), null);
   });
+  T.test('index keeps the parsed data for LG.morph.forms', () => {
+    T.ok(idx.data === data);
+  });
   T.test('find folds accents, case and spaces', () => {
     for (const q of ['pisać', 'pisac', '  PISAC ']) T.eq(V.find(idx, q), ['pisać']);
   });
