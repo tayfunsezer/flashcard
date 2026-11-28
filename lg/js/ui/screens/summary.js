@@ -12,6 +12,7 @@
     render(root, p) {
       const app = LG.app;
       const set = app.state.studySet;
+      const picked = p.mode === 'picked'; // practice-only round from the row picker: nothing counted
       const studyOpen = p.mode === 'study' && set && set.game === p.game;
       const lv = LG.rewards.levelInfo(app.state.xp);
       const moved = (p.moved || []).filter((m) => app.ctx.itemsById.has(m.id));
@@ -23,7 +24,7 @@
       const practiceList = LG.play.practiceIds(missed, marked);
       const mainCls = practiceList.length ? 'btn' : 'btn btn-primary';
       const practiceGame = playable(p.game, practiceList) ? p.game : 'flashcards';
-      const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: 'review' }, game === p.game ? p.extra : null));
+      const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: picked ? 'picked' : 'review' }, game === p.game ? p.extra : null));
       const eligibleMarked = () => {
         const f = app.filters;
         const pool = LG.words.filterItems(app.ctx.items, { dateFrom: f.dateFrom || null, dateTo: f.dateTo || null, categories: f.categories });
@@ -56,9 +57,11 @@
       root.append(h('div', { class: 'screen' },
         h('div', { class: 'topbar' }, h('h1', null, app.TITLES[p.game] + ' — round complete')),
         h('div', { class: 'card stack' },
-          h('div', { class: 'spread' },
-            h('span', { class: 'xp-gained' }, '+' + p.xp + ' XP'),
-            h('span', { class: 'muted small' }, 'Level ' + lv.level + ' · ' + app.state.xp + ' / ' + lv.nextXp + ' XP')),
+          picked
+            ? h('p', { class: 'muted practice-note' }, 'Practice round: nothing was counted.')
+            : h('div', { class: 'spread' },
+              h('span', { class: 'xp-gained' }, '+' + p.xp + ' XP'),
+              h('span', { class: 'muted small' }, 'Level ' + lv.level + ' · ' + app.state.xp + ' / ' + lv.nextXp + ' XP')),
           h('div', { class: 'counts' },
             count('correct', p.correct || 0, 'c-ok'), count('almost', p.almost || 0, 'c-almost'), count('wrong', p.wrong || 0, 'c-bad')),
           p.mode === 'study' && !studyOpen ? h('p', { class: 'muted' }, 'Study set finished.') : null),
@@ -76,10 +79,10 @@
             : studyOpen
             ? h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Continue set (' + set.done.length + '/' + set.total + ')')
             : p.mode === 'study' ? null : h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Play again'),
-          markedBtn,
+          picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
           h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Home')),
         wordList,
-        h('div', { class: 'card' },
+        picked ? null : h('div', { class: 'card' },
           h('h2', null, 'Moved boxes'),
           moved.length
             ? h('ul', { class: 'moved' }, moved.map((m) => {

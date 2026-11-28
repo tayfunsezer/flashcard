@@ -477,3 +477,5 @@ input.cloze-input { font-size: 1.125rem; width: 100%; max-width: 100%; min-heigh
 .check-row input { margin-top: 4px; flex: none; }
 .speed-row { align-items: center; gap: 10px; }
 .speed-row input[type=range] { flex: 1; min-width: 140px; max-width: 280px; }
+.picker-search { flex: 1 1 200px; min-width: 0; }
+.picker-count { margin: 0; }

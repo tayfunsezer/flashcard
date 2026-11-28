@@ -356,6 +356,7 @@
         h('button', { class: 'btn', type: 'button', onclick: () => app.go('map') }, 'Category Map'),
         h('button', { class: 'btn', type: 'button', onclick: () => app.go('leitner') }, 'Leitner boxes'),
         h('button', { class: 'btn export-day', type: 'button', disabled: LG.dayexport.datesIn(app.ctx.items).length === 0, onclick: () => app.go('exportday') }, 'Export a day'),
+        h('button', { class: 'btn pick-words', type: 'button', onclick: () => app.go('picker') }, 'Pick words'),
         h('button', { class: 'btn ask-claude', type: 'button', onclick: () => app.go('askclaude') }, 'Ask Claude'),
         h('button', { class: 'btn', type: 'button', onclick: () => app.go('settings') }, 'Settings'),
         h('button', { class: 'btn', type: 'button', onclick: () => app.go('load') }, 'Load new file')),
