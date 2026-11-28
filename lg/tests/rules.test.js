@@ -1,0 +1,97 @@
+(function () {
+  const R = LG.rules;
+  const TEXT = ['label', 'example', 'past', 'imperative', 'explainEn', 'explainTr'];
+  const ROMAN = /(^|[^\p{L}])[IVX]{1,4}[ab]?(?![\p{L}])/u;
+
+  T.test('groups are the fixed list', () => {
+    T.eq(R.GROUPS, ['Start here', '-ać', '-eć', '-ić / -yć', '-ować / -ywać', '-nąć', '-ć / -ąć']);
+  });
+  T.test('every pattern is well formed', () => {
+    const ids = new Set();
+    for (const p of R.PATTERNS) {
+      T.ok(typeof p.id === 'string' && p.id && !ids.has(p.id), 'unique id ' + p.id);
+      ids.add(p.id);
+      T.ok(R.GROUPS.indexOf(p.group) > 0, p.id + ' group ' + p.group);
+      T.ok(Array.isArray(p.endings) && p.endings.length === 6 && p.endings.every((e) => typeof e === 'string' && e), p.id + ' endings');
+      T.ok(['regular', 'change', 'whole'].includes(p.badge), p.id + ' badge');
+      for (const k of TEXT) T.ok(typeof p[k] === 'string' && p[k].trim(), p.id + ' ' + k);
+      T.ok(typeof p.exceptions === 'string', p.id + ' exceptions');
+      T.ok(p.example.endsWith(p.ending), p.id + ' example ends in ' + p.ending);
+    }
+  });
+  T.test('every group but Start here has a pattern; START ids exist', () => {
+    for (const g of R.GROUPS.slice(1)) T.ok(R.PATTERNS.some((p) => p.group === g), 'group ' + g);
+    T.ok(R.START.length > 0);
+    for (const id of R.START) T.ok(R.PATTERNS.some((p) => p.id === id), 'start ' + id);
+  });
+  T.test('no Roman numerals and no "stem" in visible text', () => {
+    for (const p of R.PATTERNS) {
+      T.ok(!/^[IVX]+[ab]?\b/.test(p.label), p.id + ' label');
+      for (const k of TEXT.concat(['exceptions'])) {
+        T.ok(!ROMAN.test(p[k]), p.id + ' ' + k + ' has a Roman numeral: ' + p[k]);
+        T.ok(!/stem/i.test(p[k]), p.id + ' ' + k + ' says stem');
+      }
+      T.ok(!ROMAN.test(p.id), p.id + ' id');
+    }
+    for (const g of Object.keys(R.GROUP_NOTES)) {
+      T.ok(R.GROUPS.includes(g), 'note group ' + g);
+      T.ok(!ROMAN.test(R.GROUP_NOTES[g]) && !/stem/i.test(R.GROUP_NOTES[g]), 'note ' + g);
+    }
+  });
+  T.test('letter changes and drill agree', () => {
+    const labels = R.LETTER_CHANGES.map((c) => c.change);
+    T.ok(labels.length > 0);
+    for (const c of R.LETTER_CHANGES) T.ok(/^\S+ → \S+$/.test(c.change) && c.endsIn && c.examples, c.change);
+    for (const [inf, ja, ch] of R.DRILL) T.ok(inf && ja && labels.includes(ch), inf + ' ' + ch);
+  });
+
+  T.test('past default: drop -ć and add the endings', () => {
+    T.eq(R.pastPredicted('pisać', 'ac-pisac').slice(0, 5), ['pisałem', 'pisałam', 'pisałeś', 'pisałaś', 'pisał']);
+    T.eq(R.pastPredicted('pisać', 'ac-pisac').slice(5), ['pisała', 'pisało', 'pisaliśmy', 'pisałyśmy', 'pisaliście', 'pisałyście', 'pisali', 'pisały']);
+    T.eq(R.pastPredicted('malować', 'owac')[4], 'malował');
+    T.eq(R.pastPredicted('robić', 'ic-robic')[11], 'robili');
+    T.eq(R.pastPredicted('wierzyć', 'yc-wierzyc')[0], 'wierzyłem');
+  });
+  T.test('past -eć: -ał but -eli for men in the plural', () => {
+    T.eq(R.pastPredicted('widzieć', 'iec-widziec'), ['widziałem', 'widziałam', 'widziałeś', 'widziałaś', 'widział', 'widziała', 'widziało',
+      'widzieliśmy', 'widziałyśmy', 'widzieliście', 'widziałyście', 'widzieli', 'widziały']);
+  });
+  T.test('past -nąć: -nął for masculine singular, -nęł- / -nęli elsewhere', () => {
+    T.eq(R.pastPredicted('ciągnąć', 'nac'), ['ciągnąłem', 'ciągnęłam', 'ciągnąłeś', 'ciągnęłaś', 'ciągnął', 'ciągnęła', 'ciągnęło',
+      'ciągnęliśmy', 'ciągnęłyśmy', 'ciągnęliście', 'ciągnęłyście', 'ciągnęli', 'ciągnęły']);
+  });
+  T.test('past rule without a known pattern follows the word', () => {
+    T.eq(R.pastPredicted('leżeć', null)[11], 'leżeli');
+    T.eq(R.pastPredicted('pić', 'nope')[0], 'piłem');
+    T.eq(R.pastPredicted('', null), []);
+  });
+
+  T.test('evidence counts rows and percentages per pattern', () => {
+    const an = (id, exc) => ({ patternId: id, tier: 'regular', slots: [], changes: [], exceptions: exc });
+    const rows = [
+      { word: 'pisać', analysis: an('ac-pisac', []), past: R.pastPredicted('pisać', 'ac-pisac') },
+      { word: 'czesać', analysis: an('ac-pisac', [5]), past: null },
+      { word: 'lizać', analysis: an('ac-pisac', []), past: ['x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x'] },
+      { word: 'iść', analysis: an(null, []), past: null },
+    ];
+    const ev = R.evidence(rows);
+    T.ok(ev instanceof Map);
+    T.eq([...ev.keys()], ['ac-pisac']);
+    T.eq(ev.get('ac-pisac'), { n: 3, presentPct: 67, pastPct: 33 });
+    T.eq(R.evidence([]).size, 0);
+  });
+
+  T.test('patterns drive LG.conj.analyse as the verb page expects', () => {
+    const P = R.PATTERNS;
+    const a1 = LG.conj.analyse('czytać', ['czytam', 'czytasz', 'czyta', 'czytamy', 'czytacie', 'czytają'], P);
+    T.eq([a1.patternId, a1.tier], ['ac-czytac', 'regular']);
+    const a2 = LG.conj.analyse('pisać', ['piszę', 'piszesz', 'pisze', 'piszemy', 'piszecie', 'piszą'], P);
+    T.eq([a2.patternId, a2.changes], ['ac-pisac', ['s → sz']]);
+    const a3 = LG.conj.analyse('robić', ['robię', 'robisz', 'robi', 'robimy', 'robicie', 'robią'], P);
+    T.eq([a3.patternId, a3.tier], ['ic-robic', 'regular']);
+    const a4 = LG.conj.analyse('dawać', ['daję', 'dajesz', 'daje', 'dajemy', 'dajecie', 'dają'], P);
+    T.eq(a4.changes, ['w → j']);
+    const a5 = LG.conj.analyse('widzieć', ['widzę', 'widzisz', 'widzi', 'widzimy', 'widzicie', 'widzą'], P);
+    T.eq([a5.patternId, a5.tier], ['iec-widziec', 'regular']);
+  });
+})();
