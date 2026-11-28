@@ -20,10 +20,10 @@
     return items.filter((it) => LG.play.isMarked(progress[it.id]));
   }
 
-  function exportFileName(datasetName, iso) {
-    let name = String(datasetName || '').trim().replace(/\.[^./\\]*$/, '').replace(/^marked-/i, '').replace(/-\d{4}-\d{2}-\d{2}$/, '').trim();
+  function exportFileName(datasetName, iso, prefix = 'marked') {
+    let name = String(datasetName || '').trim().replace(/\.[^./\\]*$/, '').replace(/^(marked|picked)-/i, '').replace(/-\d{4}-\d{2}-\d{2}$/, '').trim();
     if (!name || /^sample data$/i.test(name)) name = 'sample';
-    return 'marked-' + name + '-' + iso + '.json';
+    return prefix + '-' + name + '-' + iso + '.json';
   }
 
   LG.marked = { quizEntries, markedQuiz, markedItems, exportFileName };

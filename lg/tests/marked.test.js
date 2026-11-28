@@ -26,4 +26,8 @@
     T.eq(LG.marked.exportFileName('marked-polish-2026-11-10.json', '2026-11-16'), 'marked-polish-2026-11-16.json');
     T.eq(LG.marked.exportFileName('Sample data', '2026-11-16'), 'marked-sample-2026-11-16.json');
   });
+  T.test('exportFileName with a prefix', () => {
+    T.eq(LG.marked.exportFileName('polish.xlsx', '2026-11-28', 'picked'), 'picked-polish-2026-11-28.json');
+    T.eq(LG.marked.exportFileName('picked-polish-2026-11-10.json', '2026-11-28'), 'marked-polish-2026-11-28.json');
+  });
 })();
