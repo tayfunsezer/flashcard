@@ -193,7 +193,9 @@
     const linkEl = linkRow(root);
     LG.dom.clear(root).append(h('div', { class: 'screen' },
       h('div', { class: 'topbar' }, h('h1', null, 'Load a word list'),
-        app.dataset ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Back') : null),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn btn-link', type: 'button', onclick: () => app.go('verbs') }, 'Verb forms'),
+          app.dataset ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Back') : null)),
       error ? h('div', { class: 'banner banner-error', role: 'alert' }, h('span', null, prefix + error)) : null,
       quickRow(root, linkEl), zone, linkEl));
   }

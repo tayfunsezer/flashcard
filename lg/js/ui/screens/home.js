@@ -214,7 +214,7 @@
             h('span', { class: 'muted' }, info.desc),
             h('span', { class: 'game-reason' }, a.reason || count),
             a.reason ? null : h('span', { class: 'btn-like' }, 'Start ' + info.name));
-        }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : []));
+        }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : [], [verbsTile()]));
 
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
@@ -244,6 +244,13 @@
       h('span', { class: 'muted' }, 'Type the other aspect of a verb.'),
       h('span', { class: 'game-reason' }, a.reason || a.ids.length + (a.ids.length === 1 ? ' pair' : ' pairs')),
       a.reason ? null : h('span', { class: 'btn-like' }, 'Choose direction'));
+  }
+
+  function verbsTile() {
+    return h('button', { class: 'btn game game-wide', type: 'button', onclick: () => LG.app.go('verbs') },
+      h('strong', null, 'Verb forms'),
+      h('span', { class: 'muted' }, 'Look up a verb, learn the rules'),
+      h('span', { class: 'btn-like' }, 'Open Verb forms'));
   }
 
   function aspectChoices(pool) {

@@ -1,7 +1,7 @@
 (function (LG) {
   const { h, clear } = LG.dom;
   const GAMES = ['cloze', 'mc', 'match', 'flashcards'];
-  const TITLES = { cloze: 'Cloze', mc: 'Multiple Choice', match: 'Pair Match', flashcards: 'Flashcards', daily: 'Daily Word', map: 'Category Map', leitner: 'Leitner boxes', aspect: 'Aspect pairs' };
+  const TITLES = { cloze: 'Cloze', mc: 'Multiple Choice', match: 'Pair Match', flashcards: 'Flashcards', daily: 'Daily Word', map: 'Category Map', leitner: 'Leitner boxes', aspect: 'Aspect pairs', verbs: 'Verb forms' };
   let themeOverride = null;
 
   LG.screens = LG.screens || {};
@@ -85,7 +85,7 @@
   }
 
   function go(name, params = {}) {
-    if (!app.dataset && name !== 'load') name = 'load';
+    if (!app.dataset && name !== 'load' && name !== 'verbs') name = 'load';
     if (!LG.screens[name]) {
       if (TITLES[name]) banner(TITLES[name] + ' is coming soon.', 'info');
       name = 'home';
