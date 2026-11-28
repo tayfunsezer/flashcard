@@ -3,8 +3,8 @@
 The repo-level overview and the shared quiz-JSON format with the root flashcard app are in `../CLAUDE.md`. User-facing docs: `README.md`. Design history (the reasons behind decisions): `docs/superpowers/specs/2026-10-26-language-game-design.md` (v1) and `2026-11-16-whole-expression-marks-refresh-design.md` (whole expression, ☆ marks, refresh file). Implementation plans are in `docs/superpowers/plans/`.
 
 ## Hard constraints
-- Must work when `index.html` is double-clicked (`file://`) in Edge/Chrome. Firefox must keep working; Refresh falls back to the file picker there.
-- **Classic `<script>` tags only**: no ES modules (blocked on `file://`), no `fetch` of local files, no CDN, no build, no npm. SheetJS is vendored in `lib/xlsx.full.min.js`.
+- The app is served over HTTP (the owner always uses a local Python server or GitHub Pages). **`file://` is optional**: the existing screens still work when `index.html` is double-clicked (Edge/Chrome; Firefox falls back to the file picker for Refresh), and don't break that without a reason, but a new feature does not have to run from `file://` and may fetch its own data files (for example JSON) over HTTP. Decided 2026-11-28 for the verb conjugation feature.
+- **Keep it plain: classic `<script>` tags only**: no ES modules, no CDN, no build, no npm, no Node needed to run the app. (The old `file://` rule existed to enforce this.) SheetJS is vendored in `lib/xlsx.full.min.js`.
 - Each file is an IIFE: `(function (LG) { … LG.name = { … }; })(globalThis.LG = globalThis.LG || {});`.
 - **Script order matters.** `index.html` and `tests/manifest.js` must list core files in the same dependency order. `run-node.js` fails the build if they drift. A new core file goes into both, plus its test file into `manifest.tests`.
 - Look: calm and "not childish": neutral palette, one accent, no emoji or mascots in UI chrome, minimal effects. Dark mode is first-class. Tokens are in `css/app.css` `:root`, overridden under `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` and `:root[data-theme="dark"]`.
