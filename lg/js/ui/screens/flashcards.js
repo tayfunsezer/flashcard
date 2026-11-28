@@ -131,6 +131,43 @@
         return lines.length ? h('div', { class: 'fc-notes' }, lines) : null;
       }
 
+      // The learner's own memory hint for the word (free text, kept on its progress entry). It sits outside .fc-area so
+      // Space on its buttons keeps the native behaviour, and the keydown handler above ignores the text box.
+      function hintBox(id) {
+        const box = h('div', { class: 'fc-hint' });
+        let editing = false;
+        const draw = () => {
+          const text = LG.play.hintOf(app.state.progress[id]);
+          clear(box);
+          if (editing) {
+            const input = h('textarea', { class: 'fc-hint-input', rows: '3', maxlength: String(LG.play.MAX_HINT), 'aria-label': 'Memory hint',
+              placeholder: 'e.g. related to burza (storm)' });
+            input.value = text;
+            const done = (save) => {
+              if (save) app.setState(LG.play.setHint(app.state, id, input.value));
+              editing = false;
+              draw();
+            };
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape') { e.preventDefault(); done(false); }
+              else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(true); }
+            });
+            box.append(input, h('div', { class: 'fc-hint-actions' },
+              h('button', { class: 'btn btn-primary', type: 'button', onclick: () => done(true) }, 'Save'),
+              h('button', { class: 'btn', type: 'button', onclick: () => done(false) }, 'Cancel'),
+              text ? h('button', { class: 'btn fc-hint-remove', type: 'button', onclick: () => { input.value = ''; done(true); } }, 'Remove') : null));
+            input.focus();
+          } else if (text) {
+            box.append(h('p', { class: 'fc-hint-text' }, h('span', { class: 'muted' }, 'Hint: '), text),
+              h('button', { class: 'btn btn-small fc-hint-edit', type: 'button', onclick: () => { editing = true; draw(); } }, 'Edit'));
+          } else {
+            box.append(h('button', { class: 'btn btn-small fc-hint-add', type: 'button', onclick: () => { editing = true; draw(); } }, '+ Add hint'));
+          }
+        };
+        draw();
+        return box;
+      }
+
       function show(id, revisit) {
         const v = views.get(id);
         shownId = id;
@@ -147,7 +184,7 @@
         const area = h('div', { class: 'fc-area' }, card, controls);
         const navHolder = h('div', null);
         const header = () => gameHeader('Flashcards', Object.assign({}, progressLabel(), { combo: round.combo, xp: round.xp }));
-        clear(screen).append(header(), againTag(!revisit && v.grade === undefined && track.isRepeat(id)), area, navHolder);
+        clear(screen).append(header(), againTag(!revisit && v.grade === undefined && track.isRepeat(id)), area, hintBox(id), navHolder);
 
         function nav() {
           const answered = v.grade !== undefined;
@@ -173,7 +210,9 @@
           v.flipped = true;
           onFlip = null;
           card.classList.add('fc-flipped');
-          card.append(h('hr', { class: 'fc-rule' }), back, claudeNotes(id));
+          // The native append() writes the text "null" for a null argument, so notes are added only when there are some.
+          const notes = claudeNotes(id);
+          card.append(h('hr', { class: 'fc-rule' }), back, ...(notes ? [notes] : []));
           const pressed = (r) => (v.grade !== undefined && (v.grade === 'wrong') === (r === 'wrong') ? 'true' : 'false');
           const knew = h('button', { class: 'btn fc-grade fc-knew', type: 'button', 'aria-pressed': pressed('correct'), onclick: () => grade('correct') },
             h('span', { class: 'choice-key', 'aria-hidden': 'true' }, '2'), 'Knew it');

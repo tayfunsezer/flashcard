@@ -410,6 +410,17 @@ input.cloze-input { font-size: 1.125rem; width: 100%; max-width: 100%; min-heigh
 .fc-missed:hover:not(:disabled) { border-color: var(--bad); }
 .fc-knew:hover:not(:disabled) { border-color: var(--ok); }
 @media (max-width: 480px) { .fc-card { padding: 28px 16px; min-height: 180px; } .fc-text { font-size: 1.5rem; } }
+/* Flashcards memory hint */
+.fc-hint { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; text-align: center; }
+.fc-hint-text { margin: 0; max-width: 36rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fc-hint .btn { min-height: 44px; }
+.fc-hint-input {
+  width: 100%; max-width: 36rem; box-sizing: border-box; min-height: 88px; resize: vertical;
+  font: inherit; font-size: 16px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px;
+}
+.fc-hint-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; max-width: 36rem; }
+@media (max-width: 480px) { .fc-hint-actions .btn { flex: 1 1 auto; } }
 
 /* Leitner board */
 .lb-board { display: grid; gap: 10px; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 12px; }
