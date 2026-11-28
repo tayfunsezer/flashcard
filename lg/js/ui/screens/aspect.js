@@ -134,7 +134,7 @@
           const typedLine = typed && result !== 'correct' ? h('p', { class: 'typed small muted' }, 'You typed: ', typedWords(typed)) : null;
           const aspectLine = aspect ? h('p', { class: 'small ' + (aspect.ok ? 'muted' : 'fb-text-almost') },
             !aspect.picked ? 'Aspect of ' + c.answer + ': ' + c.answerAspect
-              : aspect.ok ? 'Aspect of ' + c.answer + ': ' + c.answerAspect + ' \u2713' : 'You picked ' + aspect.picked + ', but ' + c.answer + ' is ' + c.answerAspect + '.') : null;
+              : aspect.ok ? 'Aspect of ' + c.answer + ': ' + c.answerAspect + ' \u2713' : 'You picked ' + aspect.picked + ', but ' + c.answer + ' is ' + c.answerAspect) : null; // answerAspect already ends with a dot
           clear(controls).append(msg, aspectLine || '', typedLine || '', h('div', { class: 'pin-row small' }, star, LG.speech.button(() => c.impf + ', ' + c.pf + (c.extras ? ' ' + c.extras : ''))), h('div', { class: 'btn-row' }, next));
           screen.firstChild.replaceWith(header());
           next.focus();
