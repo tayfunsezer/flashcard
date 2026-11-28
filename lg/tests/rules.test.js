@@ -77,8 +77,18 @@
     const ev = R.evidence(rows);
     T.ok(ev instanceof Map);
     T.eq([...ev.keys()], ['ac-pisac']);
-    T.eq(ev.get('ac-pisac'), { n: 3, presentPct: 67, pastPct: 33 });
+    T.eq(ev.get('ac-pisac'), { n: 3, presentPct: 66, pastPct: 33 });
     T.eq(R.evidence([]).size, 0);
+  });
+
+  T.test('evidence never shows 100% unless every verb fits', () => {
+    const an = (exc) => ({ patternId: 'p', tier: 'regular', slots: [], changes: [], exceptions: exc });
+    const rows = [];
+    for (let i = 0; i < 1000; i++) rows.push({ word: 'czytać', analysis: an(i === 0 ? [5] : []), past: R.pastPredicted('czytać', 'p') });
+    T.eq(R.evidence(rows).get('p'), { n: 1000, presentPct: 99, pastPct: 100 });
+    const miss = rows.slice(0, 1000).map((r, i) => (i === 1 ? Object.assign({}, r, { past: null }) : r));
+    T.eq(R.evidence(miss).get('p').pastPct, 99);
+    T.eq(R.evidence([rows[1]]).get('p'), { n: 1, presentPct: 100, pastPct: 100 });
   });
 
   T.test('patterns drive LG.conj.analyse as the verb page expects', () => {

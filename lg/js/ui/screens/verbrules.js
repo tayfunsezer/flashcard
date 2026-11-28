@@ -10,8 +10,8 @@
   // scan: words, cursor, rows, map (the result), host (the tab currently waiting), onDone (fills its evidence lines).
   const scan = { words: null, cursor: 0, rows: [], map: null, total: 0, running: false, host: null, onDone: null };
 
-  function startScan(index, host, onDone) {
-    scan.host = host;
+  function startScan(index, root, onDone) {
+    scan.host = root; // the tab's own root node: the shell clears the host when another tab opens, so it detaches
     scan.onDone = onDone;
     if (scan.map || scan.running) return;
     if (!scan.words) scan.words = Array.from(index.flags);
@@ -37,9 +37,10 @@
     setTimeout(tick, 0);
   }
 
-  function evidenceText(id) {
-    const e = scan.map.get(id);
+  function evidenceText(p) {
+    const e = scan.map.get(p.id);
     if (!e) return 'No verb in the data matches this pattern.';
+    if (p.badge === 'whole') return e.n + ' verbs match this ending. Learn each one whole.';
     return e.n + ' verbs · ' + e.presentPct + '% fit the present endings · ' + e.pastPct + '% fit the past rule';
   }
 
@@ -72,11 +73,12 @@
     const f = formsOf(index, p.example);
     const base = p.example.endsWith(p.ending) ? p.example.slice(0, p.example.length - p.ending.length) : p.example;
     const a = f.present ? LG.conj.analyse(p.example, f.present, LG.rules.PATTERNS) : null;
-    const labels = a && a.patternId === p.id ? LG.rules.changeLabels(a.changes) : [];
+    const known = !!(a && a.patternId === p.id);
+    const labels = known ? LG.rules.changeLabels(a.changes) : [];
     const steps = [
       h('li', null, 'Take the infinitive and drop ', h('strong', null, '-' + p.ending), ': ', h('span', { lang: 'pl' }, p.example + ' → ' + base + '-')),
       h('li', null, labels.length ? ['Change the end of the base: ', h('strong', null, labels.join(', ')), ' (',
-        h('span', { lang: 'pl' }, f.present.slice(0, 2).join(', ')), ' …).'] : 'Nothing in the base changes for this pattern.'),
+        h('span', { lang: 'pl' }, f.present.slice(0, 2).join(', ')), ' …).'] : (known ? 'Nothing in the base changes for this pattern.' : 'See the worked example.')),
       h('li', null, 'Add the endings: ', h('strong', { lang: 'pl' }, p.endings.map((e) => '-' + e).join(', '))),
     ];
     const out = [h('ol', { style: 'margin:0;padding-left:20px' }, steps)];
@@ -85,8 +87,8 @@
   }
 
   function card(p, index, slots, openVerb) {
-    const ev = h('p', { class: 'small muted' }, scan.map ? evidenceText(p.id) : 'counting…');
-    slots.push({ ev, id: p.id });
+    const ev = h('p', { class: 'small muted' }, scan.map ? evidenceText(p) : 'counting…');
+    slots.push({ ev, p });
     const glance = h('div', { class: 'stack' },
       h('p', { class: 'small', style: 'margin:0' }, h('strong', null, 'When: '), p.explainEn),
       h('p', { class: 'small', style: 'margin:0' }, h('strong', null, 'Past: '), p.past),
@@ -106,12 +108,13 @@
     const verbs = LG.screens.verbs;
     const index = verbs.loadedIndex();
     if (!index) { host.append(h('p', { class: 'muted' }, 'Loading verbs…')); return; }
+    const root = h('div', { class: 'stack' });
     const chips = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Group' });
     const note = h('p', { class: 'muted small' });
     const cards = h('div', { class: 'stack' });
     let slots = [];
     const fillEvidence = () => {
-      for (const s of slots) s.ev.textContent = evidenceText(s.id);
+      for (const s of slots) s.ev.textContent = evidenceText(s.p);
       if (group === 'Start here') note.textContent = startNote();
     };
     const draw = () => {
@@ -122,10 +125,11 @@
       const list = LG.rules.PATTERNS.filter((p) => (group === 'Start here' ? LG.rules.START.includes(p.id) : p.group === group));
       clear(cards).append(...list.map((p) => card(p, index, slots, (w) => verbs.openVerb(w))));
     };
-    host.append(h('div', { class: 'vscroll' }, chips), note, cards);
+    root.append(h('div', { class: 'vscroll' }, chips), note, cards);
+    host.append(root);
     draw();
     if (scan.map) return;
-    startScan(index, host, fillEvidence);
+    startScan(index, root, fillEvidence);
   }
 
   LG.screens.verbrules = { render };

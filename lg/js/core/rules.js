@@ -269,6 +269,11 @@
     return PAST.map((e) => base + e);
   }
 
+  // Whole percent, rounded down; 100 only when every verb fits.
+  function pct(fit, n) {
+    return fit === n ? 100 : Math.min(99, Math.floor((100 * fit) / n));
+  }
+
   function evidence(rows) {
     const acc = new Map();
     for (const r of rows || []) {
@@ -283,7 +288,7 @@
     }
     const out = new Map();
     for (const [id, a] of acc) {
-      out.set(id, { n: a.n, presentPct: Math.round((100 * a.present) / a.n), pastPct: Math.round((100 * a.past) / a.n) });
+      out.set(id, { n: a.n, presentPct: pct(a.present, a.n), pastPct: pct(a.past, a.n) });
     }
     return out;
   }
