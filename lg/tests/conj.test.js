@@ -42,6 +42,28 @@
     T.eq(a.slots[0].changed, 'szcz');
     T.eq(a.slots[1].changed, null);
     T.eq(a.slots[5].changed, 'szcz');
+    T.eq(a.changes, ['śc → szcz']);
+  });
+  T.test('dawać changes w to j', () => {
+    const a = C.analyse('dawać', ['daję', 'dajesz', 'daje', 'dajemy', 'dajecie', 'dają'], P);
+    T.eq(a.changes, ['w → j']);
+    T.eq(a.slots[0], { base: 'daj', ending: 'ę', changed: 'j' });
+  });
+  T.test('match count beats ending length; ties keep the first listed', () => {
+    const six = ['am', 'asz', 'a', 'amy', 'acie', 'ają'];
+    const long5 = { id: 'long', group: 'x', ending: 'zać', endings: ['am', 'asz', 'a', 'amy', 'acie', 'XX'] };
+    const short6 = { id: 'short', group: 'x', ending: 'ać', endings: six };
+    T.eq(C.analyse('kazać', ['kazam', 'kazasz', 'kaza', 'kazamy', 'kazacie', 'kazają'], [long5, short6]).patternId, 'short');
+    const a = { id: 'a', group: 'x', ending: 'ać', endings: six };
+    const b = { id: 'b', group: 'x', ending: 'ać', endings: six };
+    T.eq(C.analyse('czytać', czytac, [a, b]).patternId, 'a');
+    T.eq(C.analyse('czytać', czytac, [b, a]).patternId, 'b');
+  });
+  T.test('no candidate or too few matching slots gives whole', () => {
+    const WHOLE = { patternId: null, tier: 'whole', slots: null, changes: [], exceptions: [] };
+    T.eq(C.analyse('czytam', czytac, P), WHOLE);
+    const four = { id: 'f', group: 'x', ending: 'ać', endings: ['am', 'asz', 'a', 'amy', 'XX', 'YY'] };
+    T.eq(C.analyse('czytać', czytac, [four]), WHOLE);
   });
   T.test('no present forms gives whole', () => {
     for (const pr of [null, [], ['a']]) {

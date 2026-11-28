@@ -56,6 +56,7 @@
     return { patternId: p.id, tier: changed ? 'change' : 'regular', slots, changes, exceptions };
   }
 
+  // Exception slots (ending === '') must be driven in 'whole' mode by callers.
   function promptFor(slot, mode) {
     if (mode === 'whole') return { shown: '', expected: slot.base + slot.ending };
     if (mode === 'change' && slot.changed) {
