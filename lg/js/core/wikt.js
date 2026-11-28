@@ -51,7 +51,8 @@
 
   // 13 past forms in the LG.morph slot order from masculine, feminine and plural forms.
   function buildPast(f, p) {
-    const ł = f[p.m], fem = f[p.f], pl = f[p.p], first = f[p.first];
+    const ok = (n) => (f[n] && !/[\[{<,\s]/.test(f[n]) ? f[n] : null);
+    const ł = ok(p.m), fem = ok(p.f), pl = ok(p.p), first = ok(p.first);
     if (!ł || !fem || !pl) return null;
     const femO = stripEnd(fem, 'ła');
     const plStem = stripEnd(pl, 'li');
@@ -66,22 +67,30 @@
     const body = templateBody(wikitext);
     if (body === null) return null;
     const f = fields(body);
+    // Reflexive verbs: `się=się` is its own field; a leading or trailing się inside a value is stripped so every form stays plain.
+    let reflexive = f['się'] === 'się';
+    for (const k of Object.keys(f)) {
+      if (k === 'się') continue;
+      const v = f[k].replace(/^się\s+|\s+się$/g, '');
+      if (v !== f[k]) { reflexive = true; f[k] = v; }
+    }
     const perfective = f.dokonany === 'tak' ? true : f.dokonany === 'nie' ? false : null;
     const pre = perfective ? 'zrob' : 'rob';
     // Field names follow the model verb: robić/robię/robi/robią (imperfective) or zrobić/zrobię/… (perfective).
     const inf = f[pre + 'ić'] || f.robić || f.zrobić;
-    const g = (name) => (f[name] ? f[name] : null);
+    // Markup, refs or a list of forms in a value: not a single plain form, so not used.
+    const g = (name, strict) => (f[name] && !/[\[{<,]/.test(f[name]) && !(strict && /[\s\/]/.test(f[name])) ? f[name] : null);
     const ja = g(pre + 'ię'), on = g(pre + 'i'), oni = g(pre + 'ią');
     // Wiktionary gives only ja, on and oni; ty, my and wy are formed from the 3rd person singular (not for być).
     let present = null;
     if (ja && on && oni && on !== 'jest') present = [ja, on + 'sz', on, on + 'my', on + 'cie', oni];
     const past = buildPast(f, { first: pre + 'iłem', m: pre + 'ił', f: pre + 'iła', p: pre + 'ili' });
-    const ty = g(perfective ? 'zrób' : 'rób');
+    const ty = g(perfective ? 'zrób' : 'rób', true);
     const imperative = ty ? [ty, ty + 'my', ty + 'cie'] : null;
     const heading = /^==\s*([^\n(=]+?)\s*\(\s*\{\{język polski\}\}/m.exec(wikitext);
     const word = inf || (heading ? heading[1] : null);
     if (!word) return null;
-    return { word, perfective, present, past, imperative, partner: partnerOf(wikitext) };
+    return { word, perfective, reflexive, present, past, imperative, partner: partnerOf(wikitext) };
   }
 
   // Fetch and parse one verb. Never throws.
@@ -96,9 +105,10 @@
     }
     if (!res || res.status === 429) return { error: res ? 'ratelimit' : 'network' };
     if (!res.ok) return { error: 'network' };
+    let json;
+    try { json = await res.json(); } catch (e) { return { error: 'network' }; }
     let text;
     try {
-      const json = await res.json();
       const pg = json && json.query && json.query.pages && json.query.pages[0];
       if (!pg || pg.missing) return { error: 'notfound' };
       text = pg.revisions[0].slots.main.content;
@@ -107,7 +117,7 @@
     }
     const p = parse(text);
     if (!p) return { error: 'notfound' };
-    return { entry: { word: p.word, perfective: p.perfective, present: p.present, alt: [], past: p.past, imperative: p.imperative, partner: p.partner, source: 'wiktionary', url: WIKI + encodeURIComponent(t) } };
+    return { entry: { word: p.word, perfective: p.perfective, reflexive: p.reflexive, present: p.present, alt: [], past: p.past, imperative: p.imperative, partner: p.partner, source: 'wiktionary', url: WIKI + encodeURIComponent(t) } };
   }
 
   LG.wikt = { url, parse, fetchVerb };

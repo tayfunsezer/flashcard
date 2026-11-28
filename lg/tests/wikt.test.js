@@ -104,6 +104,31 @@
 | robienie2 = {{rzad}} [[iście]]<ref>{{DoroszewskiOnline|hasło=iście II}}</ref>, [[nieiście]]
 }}`;
 
+  // Real page for a reflexive verb: the reflexive is its own field `się=się`, the forms are plain.
+  const BAC = `== bać [[się]] ({{język polski}}) ==
+{{znaczenia}}
+''czasownik zwrotny niedokonany'' ({{dk}} ''brak'')
+{{odmiana}}
+: (1.1-2) {{odmiana-czasownik-polski
+| dokonany=nie
+| się=się
+| koniugacja=
+| robić=bać
+| robię=boję
+| robi=boi
+| robią=boją
+| robiłem=bałem
+| robił=bał
+| robiła=bała
+| robili=bali
+| robiono=bano
+| rób=bój
+| robiąc=bojąc
+| robiony=
+| robieni=
+| robienie=banie
+}}`;
+
   const page = (text) => ({ query: { pages: [{ title: 'x', revisions: [{ slots: { main: { content: text } } }] }] } });
   const okRes = (body) => ({ ok: true, status: 200, json: async () => body });
 
@@ -189,7 +214,39 @@
     T.eq(await W.fetchVerb('x', async () => okRes({})), { error: 'notfound' });
     T.eq(await W.fetchVerb('x', async () => okRes({ query: { pages: [{ title: 'x', missing: true }] } })), { error: 'notfound' });
     T.eq(await W.fetchVerb('x', async () => okRes(page('== x ==\nrzeczownik'))), { error: 'notfound' });
-    T.eq(await W.fetchVerb('x', async () => ({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } })), { error: 'notfound' });
+  });
+
+  T.test('reflexive: bać się gives plain forms and reflexive true; pisać is not reflexive', () => {
+    const r = W.parse(BAC);
+    T.eq(r.reflexive, true);
+    T.eq(r.word, 'bać');
+    T.eq(r.present, ['boję', 'boisz', 'boi', 'boimy', 'boicie', 'boją']);
+    T.eq(r.past[0], 'bałem');
+    T.eq(r.imperative, ['bój', 'bójmy', 'bójcie']);
+    T.eq(W.parse(PISAC).reflexive, false);
+  });
+
+  T.test('reflexive się inside values is stripped before deriving forms', () => {
+    const t = '{{odmiana-czasownik-polski\n| dokonany=nie\n| robić=bać się\n| robię=boję się\n| robi=się boi\n| robią=boją się\n| robiłem=bałem się\n| robił=bał się\n| robiła=bała się\n| robili=bali się\n| rób=bój się\n}}';
+    const r = W.parse(t);
+    T.eq(r.reflexive, true);
+    T.eq(r.present, ['boję', 'boisz', 'boi', 'boimy', 'boicie', 'boją']);
+    T.eq(r.past[1], 'bałam');
+    T.eq(r.past[8], 'bałyśmy');
+    T.eq(r.imperative, ['bój', 'bójmy', 'bójcie']);
+  });
+
+  T.test('values with markup or lists are not used; multi-form imperative gives null', () => {
+    const t = (extra) => '{{odmiana-czasownik-polski\n| dokonany=nie\n| robić=x\n| robię=xę\n| robi=xi\n| robią=xą\n' + extra + '\n}}';
+    T.eq(W.parse(t('| rób=[[xij]]')).imperative, null);
+    T.eq(W.parse(t('| rób=xij, xyj')).imperative, null);
+    T.eq(W.parse(t('| rób=xij / xyj')).imperative, null);
+    T.eq(W.parse(t('| rób=xij')).imperative, ['xij', 'xijmy', 'xijcie']);
+    T.eq(W.parse('{{odmiana-czasownik-polski\n| dokonany=nie\n| robić=x\n| robię=xę\n| robi=xi<ref>a</ref>\n| robią=xą\n}}').present, null);
+  });
+
+  T.test('fetchVerb: unparsable JSON body gives network (retry-friendly)', async () => {
+    T.eq(await W.fetchVerb('x', async () => ({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } })), { error: 'network' });
   });
 
   T.test('fetchVerb with an empty or non-string title does not call fetch', async () => {
