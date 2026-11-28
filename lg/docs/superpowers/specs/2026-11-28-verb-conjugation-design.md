@@ -84,15 +84,16 @@ Picked: **SJP as the main source.** The user decided this on 2026-11-28 and canc
 
 ## Data design (my proposal, builder may refine)
 
-- A generator tool (`tools/`, Python, standard library) reads `pl_PL.dic` and `pl_PL.aff` (ISO-8859-2) and keeps verb headwords only. It applies the flag rules and writes a committed JSON file (loaded the first time the verb screens open, not at app start) with, per verb: infinitive, the present (or future) forms in person order, the past forms in person/gender order, the imperative, and the flags it came from.
-- Tested finding: for flag J the rules give the six present forms in order (pisać: piszę, piszesz, pisze, piszemy, piszecie, piszą). Flag H gives the past in order (pisałem, pisałam, pisałeś, pisałaś ...). Flag B gives the imperative. Flag h on `dać` gives dam ... dadzą.
-- Not yet solved: -ić verbs (`prosić`, `puścić`) returned nothing for flag J. They use other flags (`robić/EHIdikv`). The generator needs a map from flags to tense, built by reading the `.aff` rules, not guessed.
-- Participles, gerund, conditional forms are dropped (not studied in v1). That should cut the file from 5 MB to well under that.
+- A generator tool (`tools/sjp_verbs.py`, Python standard library) reads `pl_PL.dic` and `pl_PL.aff` (ISO-8859-2) and writes one committed JSON file, `lg/data/verbs.json`, with (1) the verb headwords with only the verb flags, for example `pisać/BGHJ`, and (2) the suffix rules of those flags. It does **not** store the forms. Pre-generating every form for about 26,600 verbs would be roughly 13 MB, while the flags plus rules are well under 1 MB. A small rule engine in the app (`LG.morph`) generates the forms in the browser. Decided while writing the plan.
+- Flag roles come from the number of forms a flag generates, measured, not guessed (tested on 26,646 verbs with a past flag): 6 forms ending in a person pattern = present (future for perfective verbs); 6 forms whose first form ends in -że = imperative (order: ty+że, ty, my+ż, my, wy+cież, wy); 26 = past with conditionals (the first 13 are the past: -łem, -łam, -łeś, -łaś, -ł, -ła, -ło, -liśmy, -łyśmy, -liście, -łyście, -li, -ły); 11, 10, 8 and 1 = participles, gerund and impersonal forms, which are dropped.
+- Tested facts: `pisać` J gives piszę ... piszą; `prosić`, `puścić`, `robić`, `wziąć`, `ciągnąć` use flag I; `dać`, `widzieć`, `umieć` use flag h (so `dadzą` is a real form); `lać` J gives leję; 26,129 of the 26,646 verbs have exactly one present group, 278 have two (variants), 238 have none.
+- Irregular verbs such as `iść` are stored as bare headwords with no flags (the forms `idę`, `idziesz`, `szedł` are separate entries). Their labelled forms are not in this data, so the page says "forms not in the local data" and offers the live Wiktionary button. The generator prints how many such verbs there are.
 - Attribution to SJP.PL (CC BY 4.0, one of its offered licences) goes in the app's About line and in the generated file header.
 
 ## Rules design
 
-- For each infinitive ending, a small set of patterns (ending set + conditions). A pattern is accepted only if it predicts the SJP forms for most of the verbs it claims. The measured share is shown in the UI.
+- Patterns are identified from the SJP forms alone, not from Wiktionary classes: a pattern is the infinitive ending plus the six present endings left after the common base is removed (czytać: -ać with -am, -asz, -a, -amy, -acie, -ają). A verb that matches five of six slots shows the sixth as an exception cell (dać: dadzą).
+- For each infinitive ending, a small set of such patterns. A pattern is accepted only if it predicts the SJP forms for most of the verbs it claims. The measured share is shown in the UI.
 - A verb whose forms do not match any accepted pattern is badged "Learn whole".
 - Letter changes (s to sz, z to ż, k to cz, t to cz, w to j, r to ior, ść to szcz, źdz to żdż) come from comparing the base with the present base in the data, not from a hand-written list. The rare r to rz is left out.
 - Earlier measurements on the Wiktionary harvest (5,705 verbs) remain a reference for expected coverage: -ować 99%, -ać regular 95%, the weak spots are -nąć sub-patterns and -ć / -ąć verbs. The SJP data will be measured again.
@@ -100,7 +101,7 @@ Picked: **SJP as the main source.** The user decided this on 2026-11-28 and canc
 ## Open items (the builder and the user decide)
 
 Mine to settle in the plan:
-- the flag map for all verb flags, and the exact data file shape;
+- the exact data file shape (the flag roles are settled above, from form counts);
 - the pattern list per ending and its exceptions, from measuring against the data;
 - reflexive verbs ("się"): proposal is to look them up without "się" and show "się" as a note;
 - prefixed verbs (napisać): derived from the base verb's pattern with the prefix stripped, to be tested.
@@ -114,7 +115,7 @@ For the builder (my calls, flagged):
 - The earlier Wiktionary harvest (5,705 verbs) is scratch data and is **not shipped**. Live fetch replaces it.
 - Live fetch uses one request per click (the rate limit seen was about 9 in a row). Show a retry message on 429 or no network. The fetched page is parsed with the same code that reads the `{{odmiana-czasownik-polski}}` template fields; forms land in the same shape as the SJP entries.
 - Wiktionary allows cross-origin requests (`access-control-allow-origin: *`), so live fetch works from http origins. Verify from localhost and Pages.
-- The service worker (`sw.js`) pre-caches only files referenced by `index.html`. A lazily fetched JSON file may not be cached for offline use. Check this and, if needed, reference it so it is cached.
+- `sw.js` saves any other same-origin file when it is first used, so `data/verbs.json` is cached after the first visit. Verify offline once.
 - Fetched data shows a "from Wiktionary" link to the page it came from.
 - Turkish labels: only the rule explanations in v1. My lean: leave labels in English.
 
