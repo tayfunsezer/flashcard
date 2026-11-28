@@ -60,8 +60,8 @@
 
         const input = h('input', { type: 'text', class: 'cloze-input', lang, autocomplete: 'off', autocapitalize: 'off',
           spellcheck: 'false', 'aria-label': 'Partner verb' });
-        const pick = guess ? h('select', { class: 'aspect-pick', 'aria-label': 'Aspect of the shown verb' },
-          h('option', { value: '' }, 'Aspect?'), h('option', { value: 'impf.' }, 'impf.'), h('option', { value: 'pf.' }, 'pf.')) : null;
+        const pick = guess ? h('select', { class: 'aspect-pick', 'aria-label': 'Aspect of your answer' },
+          h('option', { value: '' }, 'My answer is\u2026'), h('option', { value: 'impf.' }, 'impf.'), h('option', { value: 'pf.' }, 'pf.')) : null;
         const insert = (ch) => {
           const start = input.selectionStart ?? input.value.length;
           const end = input.selectionEnd ?? start;
@@ -133,8 +133,8 @@
             xp ? h('span', { class: 'muted' }, '  +' + xp + ' XP') : null);
           const typedLine = typed && result !== 'correct' ? h('p', { class: 'typed small muted' }, 'You typed: ', typedWords(typed)) : null;
           const aspectLine = aspect ? h('p', { class: 'small ' + (aspect.ok ? 'muted' : 'fb-text-almost') },
-            !aspect.picked ? 'Aspect: ' + c.shownKind + ' (the shown verb)'
-              : aspect.ok ? 'Aspect: ' + c.shownKind + ' \u2713' : 'You picked ' + aspect.picked + ', it is ' + c.shownKind + '.') : null;
+            !aspect.picked ? 'Aspect of ' + c.answer + ': ' + c.answerAspect
+              : aspect.ok ? 'Aspect of ' + c.answer + ': ' + c.answerAspect + ' \u2713' : 'You picked ' + aspect.picked + ', but ' + c.answer + ' is ' + c.answerAspect + '.') : null;
           clear(controls).append(msg, aspectLine || '', typedLine || '', h('div', { class: 'pin-row small' }, star, LG.speech.button(() => c.impf + ', ' + c.pf + (c.extras ? ' ' + c.extras : ''))), h('div', { class: 'btn-row' }, next));
           screen.firstChild.replaceWith(header());
           next.focus();

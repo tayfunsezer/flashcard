@@ -74,13 +74,22 @@
     const vals = [...A.directions(ids, 'random-guess', LG.rng.seeded(1)).values()];
     T.eq(vals.filter((v) => v === 'impf-pf').length, 2);
   });
-  T.test('gradeGuess: a wrong aspect with the right partner is almost', () => {
-    const c = A.card(pair, 'impf-pf', 'random-guess'); // shown zapinać (impf.), answer zapiąć
-    T.eq(A.gradeGuess('zapiąć', 'impf.', c, 'pl'), { result: 'correct', aspectOk: true });
-    T.eq(A.gradeGuess('zapiąć', 'pf.', c, 'pl'), { result: 'almost', aspectOk: false });
-    T.eq(A.gradeGuess('zapiac', 'impf.', c, 'pl'), { result: 'almost', aspectOk: true });
-    T.eq(A.gradeGuess('xyz', 'impf.', c, 'pl'), { result: 'wrong', aspectOk: true });
-    T.eq(A.gradeGuess('xyz', 'pf.', c, 'pl'), { result: 'wrong', aspectOk: false });
+  T.test('gradeGuess: the pick is the aspect of the typed answer; a wrong aspect with the right partner is almost', () => {
+    const c = A.card(pair, 'impf-pf', 'random-guess'); // shown zapinać (impf.), answer zapiąć (pf.)
+    T.eq(A.gradeGuess('zapiąć', 'pf.', c, 'pl'), { result: 'correct', aspectOk: true });
+    T.eq(A.gradeGuess('zapiąć', 'impf.', c, 'pl'), { result: 'almost', aspectOk: false });
+    T.eq(A.gradeGuess('zapiac', 'pf.', c, 'pl'), { result: 'almost', aspectOk: true });
+    T.eq(A.gradeGuess('xyz', 'pf.', c, 'pl'), { result: 'wrong', aspectOk: true });
+    T.eq(A.gradeGuess('xyz', 'impf.', c, 'pl'), { result: 'wrong', aspectOk: false });
+  });
+  T.test('gradeGuess works the same when the pf. verb is the one shown (answer is the impf. partner)', () => {
+    const c = A.card(pair, 'pf-impf', 'random-guess'); // shown zapiąć (pf.), answer zapinać (impf.)
+    T.eq(A.gradeGuess('zapinać', 'impf.', c, 'pl'), { result: 'correct', aspectOk: true });
+    T.eq(A.gradeGuess('zapinać', 'pf.', c, 'pl'), { result: 'almost', aspectOk: false });
+    // the learner's reported case: typing the right partner and picking the aspect of what was typed
+    const rz = A.card({ id: 'r', source: 'To consider', target: 'Rozważać (impf.) & Rozważyć (pf.)' }, 'pf-impf', 'random-guess');
+    T.eq([rz.shown, rz.answer], ['Rozważyć', 'Rozważać']);
+    T.eq(A.gradeGuess('Rozważać', 'impf.', rz, 'pl'), { result: 'correct', aspectOk: true });
   });
   T.test('blankLength: no length hint in the random modes', () => {
     const short = A.card({ id: 'a', source: 's', target: 'robić (impf.) & zrobić (pf.)' }, 'pf-impf', 'random');

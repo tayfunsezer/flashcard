@@ -2,6 +2,8 @@
 
 Date: 2026-11-25. A small change on top of `2026-11-25-aspect-pairs-design.md`. Approved by the learner in chat after the proposal below ("Yep, go ahead, do it").
 
+> **Revised 2026-11-28:** the dropdown now asks for the aspect of the typed ANSWER, not of the shown verb. See `2026-11-28-aspect-guess-answer-design.md`.
+
 ## Intent
 
 The learner's words: "when I pick random, we can also add a mode that would ask me to guess whether it is perfective or imperfective, right? But it can be a drop down ... instead of me typing it ... I don't want to specifically have a straight mode that I only pick whether it is perfective or not. I want to do it both."

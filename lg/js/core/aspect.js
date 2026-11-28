@@ -60,11 +60,11 @@
     return best;
   }
 
-  // Random + guess aspect: `picked` ('impf.' | 'pf.') is the learner's guess for the SHOWN verb. A right partner with a
-  // wrong aspect is only 'almost'; a wrong partner stays 'wrong'.
+  // Random + guess aspect: `picked` ('impf.' | 'pf.') is the learner's guess for the aspect of the ANSWER they type (the
+  // partner verb). A right partner with a wrong aspect is only 'almost'; a wrong partner stays 'wrong'.
   function gradeGuess(typed, picked, c, lang) {
     const base = grade(typed, c, lang);
-    const aspectOk = picked === c.shownKind;
+    const aspectOk = picked === c.answerAspect;
     return { result: base !== 'wrong' && !aspectOk ? 'almost' : base, aspectOk };
   }
 
