@@ -16,6 +16,7 @@
 
       const count = h('p', { class: 'muted small picker-count', role: 'status' });
       const list = h('div', { class: 'picker-list' });
+      const reasons = h('p', { class: 'muted small picker-reasons', role: 'status' });
       const exportBtn = h('button', { class: 'btn btn-primary export-picked', type: 'button' });
       const studyBtns = app.GAMES.map((g) => h('button', { class: 'btn btn-small', type: 'button', onclick: () => app.go(g, { ids: app.roundIds(g, 'picked'), mode: 'picked' }) }, NAMES[g]));
 
@@ -26,11 +27,15 @@
         count.textContent = n + ' picked' + (outside ? ' (' + outside + ' not in the current filter)' : '') + ' · ' + visible.length + ' shown';
         exportBtn.textContent = 'Export picked as JSON (' + n + ')';
         exportBtn.disabled = n === 0;
+        const why = [];
         app.GAMES.forEach((g, i) => {
           const r = LG.picked.gameIds(app.ctx.items, app.picked, g, lang, app.ctx.mcIds);
           studyBtns[i].disabled = !!r.reason;
           studyBtns[i].title = r.reason || r.ids.length + ' words';
+          if (r.reason && n > 0) why.push(NAMES[g] + ': ' + r.reason.charAt(0).toLowerCase() + r.reason.slice(1) + '.');
         });
+        // Visible text (a button title never shows on touch screens). With nothing picked, one line covers every game.
+        reasons.textContent = n === 0 ? 'Pick some words first.' : why.join(' ');
       };
 
       const meta = (it) => [it.date ? LG.dates.formatDate(it.date) : '', it.categories.join(', ')].filter(Boolean).join(' · ');
@@ -78,7 +83,7 @@
               h('button', { class: 'btn btn-small', type: 'button', onclick: () => { app.picked = new Set(); drawList(); } }, 'Clear'))),
           count,
           h('div', { class: 'btn-row' }, exportBtn),
-          h('div', null, h('p', { class: 'muted small' }, 'Study these (practice only, nothing is counted):'), h('div', { class: 'btn-row' }, studyBtns))),
+          h('div', null, h('p', { class: 'muted small' }, 'Study these (practice only, nothing is counted):'), h('div', { class: 'btn-row' }, studyBtns), reasons)),
         h('div', { class: 'card' }, list)));
       drawList();
     },
