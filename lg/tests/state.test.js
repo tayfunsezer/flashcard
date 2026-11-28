@@ -132,4 +132,12 @@
     T.eq(S.withDefaults({ settings: { speechRate: 9 } }).settings.speechRate, 1.5);
     for (const bad of ['fast', null, NaN, {}]) T.eq(S.withDefaults({ settings: { speechRate: bad } }).settings.speechRate, 0.85);
   });
+  T.test('progress hints: kept when text, dropped when empty or not text, capped', () => {
+    const load = (hint) => S.withDefaults({ version: 2, progress: { a: { box: 1, hint } } }).progress.a;
+    T.eq(load('burza, storm').hint, 'burza, storm');
+    T.eq(load('  padded  ').hint, 'padded');
+    for (const bad of ['', '   ', 5, null, {}, ['x']]) T.ok(!('hint' in load(bad)));
+    T.eq(load('y'.repeat(900)).hint.length, 500);
+    T.eq(S.withDefaults({ version: 2, progress: { a: { box: 1 } } }).progress.a, { box: 1 });
+  });
 })();

@@ -105,6 +105,23 @@
     return patchEntry(state, itemId, () => ({ star: !!on }));
   }
 
+  // A personal memory hint for a word (free text, Flashcards). Empty text removes it. Scheduling fields are never touched.
+  const MAX_HINT = 500;
+
+  function hintOf(entry) {
+    return entry && typeof entry.hint === 'string' ? entry.hint : '';
+  }
+
+  function setHint(state, itemId, text) {
+    const t = String(text == null ? '' : text).trim().slice(0, MAX_HINT).trim();
+    if (t) return patchEntry(state, itemId, () => ({ hint: t }));
+    const e = state.progress[itemId];
+    if (!e || !('hint' in e)) return state;
+    const rest = Object.assign({}, e);
+    delete rest.hint;
+    return Object.assign({}, state, { progress: setProgress(state, itemId, rest) });
+  }
+
   function toggleStar(state, itemId) {
     return setStar(state, itemId, !isMarked(state.progress[itemId]));
   }
@@ -196,5 +213,5 @@
     return 'Practice ' + words(total) + ' — ' + missedCount + ' missed, ' + markedCount + ' marked';
   }
 
-  LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, setStar, toggleStar, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
+  LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, setStar, toggleStar, MAX_HINT, hintOf, setHint, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
 })(globalThis.LG = globalThis.LG || {});

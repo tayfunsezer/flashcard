@@ -203,4 +203,33 @@
     T.eq(P.eligibleIds(items, 'aspect', 'pl', null, new Set(['b'])), ['b']);
     T.eq(P.eligibleIds(items, 'cloze', 'pl', null, new Set(['b'])), ['a', 'b', 'c']);
   });
+  T.test('setHint stores a trimmed hint on the progress entry and leaves scheduling alone', () => {
+    let st = P.answerPrompt(S.defaultState(), 'a', 'correct', {}, 0, 0).state;
+    st = P.toggleStar(st, 'a');
+    const before = st.progress.a;
+    const next = P.setHint(st, 'a', '  zabujić ~ burza, storm  ');
+    T.eq(P.hintOf(next.progress.a), 'zabujić ~ burza, storm');
+    T.eq([next.progress.a.box, next.progress.a.seen, next.progress.a.due, next.progress.a.star], [before.box, before.seen, before.due, before.star]);
+    T.eq(P.hintOf(st.progress.a), '');
+    T.ok(next !== st);
+  });
+  T.test('setHint creates an entry for an unseen word without making it seen', () => {
+    const next = P.setHint(S.defaultState(), 'n', 'storm');
+    T.eq(P.hintOf(next.progress.n), 'storm');
+    T.ok(!next.progress.n.seen && !next.progress.n.box);
+  });
+  T.test('setHint with empty or blank text removes the hint; unknown word plus blank changes nothing', () => {
+    let st = P.setHint(S.defaultState(), 'a', 'x');
+    st = P.setHint(st, 'a', '   ');
+    T.eq(P.hintOf(st.progress.a), '');
+    T.ok(!('hint' in st.progress.a));
+    const fresh = S.defaultState();
+    T.ok(P.setHint(fresh, 'zz', '') === fresh);
+  });
+  T.test('setHint keeps line breaks inside the text and caps the length', () => {
+    T.eq(P.hintOf(P.setHint(S.defaultState(), 'a', 'one\ntwo').progress.a), 'one\ntwo');
+    T.eq(P.hintOf(P.setHint(S.defaultState(), 'a', 'x'.repeat(900)).progress.a).length, P.MAX_HINT);
+    T.eq(P.MAX_HINT, 500);
+    T.eq(P.hintOf(undefined), '');
+  });
 })();

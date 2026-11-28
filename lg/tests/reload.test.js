@@ -61,4 +61,10 @@
     T.eq(LG.reload.bannerText('a.csv', d), 'Refreshed a.csv: 5 items (+2 new, \u22121 gone)');
     T.eq(LG.reload.bannerText('a.csv', d, 1), 'Refreshed a.csv: 5 items (+1 new, \u22120 gone, 1 edited)');
   });
+  T.test('carryState keeps the hint when a row is corrected', () => {
+    const st = LG.state.defaultState();
+    st.progress = { o1: { box: 2, hint: 'burza, storm' }, o2: { box: 1, hint: 'x' } };
+    const out = LG.reload.carryState(st, [{ from: 'o1', to: 'n1', targetChanged: false }, { from: 'o2', to: 'n2', targetChanged: true }]);
+    T.eq([out.progress.n1.hint, out.progress.n2.hint], ['burza, storm', 'x']);
+  });
 })();

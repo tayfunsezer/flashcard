@@ -54,6 +54,7 @@
             else if (typeof e.pin !== 'string' || !e.pin) e.pin = null;
           }
           if (e.star !== true) delete e.star;
+          if (typeof e.hint === 'string' && e.hint.trim()) e.hint = e.hint.trim().slice(0, 500).trim(); else delete e.hint;
           if (!(o.version >= 2) && e.pin != null) e.star = true;
           progress[id] = e;
         }
