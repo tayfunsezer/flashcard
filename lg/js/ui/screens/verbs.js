@@ -45,10 +45,11 @@
   // Other verbs with the same pattern id, scanned in chunks (the walk over all verbs happens at most once per
   // session and is shared by every pattern; each list keeps SIMILAR_MAX + 1 so the current verb can be left out).
   function similarFor(patternId) {
-    const run = () => new Promise((resolve) => {
+    const run = () => new Promise((resolve, reject) => {
       if (!similar.words) similar.words = Array.from(index.flags);
       const enough = () => (similar.lists.get(patternId) || []).length > SIMILAR_MAX;
-      const step = () => {
+      const step = () => { try { scan(); } catch (e) { similar.cursor++; reject(e); } };
+      const scan = () => {
         const end = Math.min(similar.cursor + SCAN_CHUNK, similar.words.length);
         for (; similar.cursor < end && !enough(); similar.cursor++) {
           const [w, flags] = similar.words[similar.cursor];
@@ -64,8 +65,10 @@
       };
       step();
     });
-    similar.queue = similar.queue.then(run);
-    return similar.queue;
+    // A failed scan rejects this call only; the chain is reset so later calls still run.
+    const result = similar.queue.then(run);
+    similar.queue = result.catch(() => {});
+    return result;
   }
 
   // The infinitive with the pattern's ending in the accent colour; a whole verb is plain.
@@ -195,7 +198,7 @@
         clear(sims).append(...(others.length
           ? ['Verbs that follow the same pattern: ', h('span', { lang: 'pl' }, others.join(', ')), '.']
           : ['No other verb in the data follows this pattern without an exception.']));
-      });
+      }, () => { clear(sims).append('Could not list similar verbs.'); });
     };
     return { nodes: box, fill };
   }
@@ -305,7 +308,7 @@
       if (!text) { clear(msg).append(h('p', { class: 'small' }, 'Type a verb first.')); return; }
       const hits = LG.verbs.find(index, text);
       if (!hits.length) {
-        clear(msg).append(h('p', { class: 'small' }, 'Not found: "' + text + '". Check the spelling.'), h('div', null, wiktButton()));
+        clear(msg).append(h('p', { class: 'small' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '\u2026' : text) + '". Check the spelling.'), h('div', null, wiktButton()));
         return;
       }
       const typed = LG.text.lower(LG.text.normalizeCell(text), 'pl');

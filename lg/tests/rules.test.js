@@ -121,6 +121,15 @@
     T.ok(R.LETTER_CHANGES.some((c) => c.change === 'r → ior / ierz' && c.examples.includes('zabrać → zabiorę, zabierzesz')));
     T.ok(R.DRILL.filter((d) => /brać$/.test(d[0])).every((d) => d[2] === 'r → ior / ierz'));
   });
+  T.test('tierFor: a pattern badged whole means learn whole', () => {
+    const a = LG.conj.analyse('zacząć', ['zacznę', 'zaczniesz', 'zacznie', 'zaczniemy', 'zaczniecie', 'zaczną'], R.PATTERNS);
+    T.eq([a.patternId, a.tier], ['zaczac', 'regular']);
+    T.eq(R.tierFor(a), 'whole');
+    const r = LG.conj.analyse('czytać', ['czytam', 'czytasz', 'czyta', 'czytamy', 'czytacie', 'czytają'], R.PATTERNS);
+    T.eq(R.tierFor(r), 'regular');
+    const c = LG.conj.analyse('pisać', ['piszę', 'piszesz', 'pisze', 'piszemy', 'piszecie', 'piszą'], R.PATTERNS);
+    T.eq(R.tierFor(c), 'change');
+  });
   T.test('teaching text has no unverified imperative woź', () => {
     for (const p of R.PATTERNS) T.ok(!/(^|[^\p{L}])woź(?!\p{L})/u.test(p.imperative + ' ' + p.explainEn + ' ' + p.explainTr), p.id);
   });

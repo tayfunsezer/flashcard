@@ -228,9 +228,12 @@
   const KNOWN_CHANGES = LETTER_CHANGES.map((c) => c.change)
     .concat(['r → rz', 's → ś', 'z → ź', 'c → cz', 'zd → żdż', 'w → wi', 's → si', 'g → ż']);
 
-  // The tier the verb page shows: a change the cheat sheet cannot explain means the verb is learned whole.
+  // The tier the verb page shows: a pattern badged 'whole', or a change the cheat sheet cannot explain, means the
+  // verb is learned whole.
   function tierFor(analysis) {
     if (!analysis || analysis.tier === 'whole') return 'whole';
+    const p = PATTERNS.find((x) => x.id === analysis.patternId);
+    if (p && p.badge === 'whole') return 'whole';
     if (changeLabels(analysis.changes).some((c) => !KNOWN_CHANGES.includes(c))) return 'whole';
     return analysis.tier;
   }
