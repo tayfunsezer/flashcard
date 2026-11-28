@@ -28,6 +28,7 @@ Git history: commits are mostly "Add files via upload" (GitHub web uploads). The
 | fc quiz → file | `quiz.exportQuestions` (Missed / Saved buttons on Quiz Results), `app.exportMarked` (Settings → Marked Words) |
 | File → fc | JSON Import tab (`app.importQuizJSON`, multi-file, replace or append), Quiz tab's External Quiz Helper (`quiz.generateBase64` → `?qCont=` / `#qData=` URL that opens a quiz-only view) |
 | lg → file | Home → Marked words → "Export marked (N)" (`LG.marked.markedQuiz`, file `marked-<name>-YYYY-MM-DD.json`) |
+| lg picker → file | Home → Pick words → "Export picked as JSON (N)" (`LG.picked.quiz`, file `picked-<name>-YYYY-MM-DD.json`; same format as the marked export, independent of marks) |
 | File → lg | Load screen or Refresh file (`LG.importer.jsonToDataset`) |
 
 Compatibility rules (check these before changing either side):

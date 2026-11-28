@@ -39,6 +39,15 @@ Export a day (Home) turns every word of one date in the loaded file into a quiz 
 
 After editing your word list, click ↻ Refresh file next to the file name on Home (or ↻ in a game header) to re-read it without going through the import again: your progress is kept and a banner shows how many items are new or gone. In Cloze, Multiple Choice, Flashcards and Pair Match the round keeps running where it was (the word on screen is redrawn only if you edited or deleted it; in Pair Match edited tiles change text in place, deleted pairs leave the board, and matches and the timer stay). A row you corrected, where either the translation or the learned text stayed the same, keeps its box and mark instead of counting as a new word; the Daily Word still ends the round. Edge and Chrome remember the file and only ask for permission to read it again; Safari and Firefox open the file picker, and you pick the same file. Picking a file with a different name starts a normal import.
 
+### Pick words (practice a hand-picked group)
+
+Home → **Pick words** (bottom buttons) lists the words that pass your Home filter (with no filter: every word). Tick the ones you want, search to narrow the list, **Select all shown** / **Select none** act on the listed words only, **Clear** empties your picks. Then:
+
+- **Export picked as JSON** saves them as a quiz `.json` (`picked-<name>-<date>.json`) that Load, and the flashcard app, read like a marked-words export.
+- **Study these** starts Cloze, Multiple Choice, Pair Match or Flashcards on exactly those words (Multiple Choice needs at least 4). It is practice only: answers move no box, give no XP and do not touch your streak. The round summary offers Play again, practise the missed ones (also practice only), and Back to picker.
+
+Picks are not marks (they never touch ☆) and are not saved: reloading the page forgets them. If you change the Home filter after picking, your picks stay, and the picker says how many are outside the current filter.
+
 ### Quick load
 
 **Load new file** (Home) goes straight to the Load screen with no confirmation; the current list is replaced and progress is kept for words that are also in the new file. At the top of that screen:
