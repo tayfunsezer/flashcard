@@ -129,3 +129,22 @@ For the builder (my calls, flagged):
 ## What is left to the builder
 
 Module split and names, the screens' exact markup, test fixtures, the generator's command line, the collapsed-box component, and the choice of which verbs go in "Start here" beyond the four measured patterns (-ować, -ać regular, -ić, -yć).
+
+## Built (2026-11-29)
+
+Measured with `node lg/tests/dev/measure-patterns.js` and the generator output at the end of the build:
+
+- `data/verbs.json`: 26,646 verbs, 604,662 bytes, source line "SJP.PL hunspell 2026-11-01, CC BY 4.0". 26,611 have a present; 35 have none (bać, być, mieć, spać, ciąć, ...).
+- 21 patterns. 26,122 of the 26,611 verbs with a present match one; 489 do not (families with a changing base: -ść, -źć, -c, -rzeć ...) and are learned whole.
+- The `zaczac` pattern (-ąć → -nę, 75 verbs) is badged Learn whole: only 24 of its verbs have no base change, and those 24 are shown as Learn whole as well.
+- Tests: 336 in `node lg/tests/run-node.js`, plus `tools/test_sjp_verbs.py` (4 tests).
+
+Deviations from the design:
+
+- `LG.verbs.index` also returns `data`.
+- `app.go` lets 'verbs' open without a loaded file.
+- The Rules tab evidence floors the percentage and caps it at 99 unless every verb fits; a whole pattern shows a count only.
+- Similar verbs are shown in alphabetical data order, so they can be obscure.
+- Second present variants (278 verbs) are not shown.
+- Wiktionary gives ja/on/oni present and the imperative ty; ty/my/wy are derived from the 3rd person.
+- The Wiktionary cache is `lg.verbcache` in localStorage, capped at 400 keys (about 200 verbs; an entry sits under the typed key and the headword key).
