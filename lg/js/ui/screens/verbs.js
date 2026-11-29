@@ -25,6 +25,10 @@
   let lastWord = null;
   let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
   let mode = 'ending';
+  let live = null; // set by lookupTab: fetchLive(word) for the open Look up tab (null on other tabs)
+  let reqToken = 0; // bumped by every new search, open or live fetch so a late answer is dropped
+  const WIKI_PREFIX = 'https://pl.wiktionary.org/wiki/';
+  const CACHE_MAX = 200;
   const similar = { lists: new Map(), cursor: 0, words: null, queue: Promise.resolve() };
 
   function patternOf(id) {
@@ -41,6 +45,41 @@
     const items = LG.app.ctx && LG.app.ctx.items;
     const asp = LG.verbs.aspectFor(items || [], word);
     return { word, forms, analysis, tier, pattern, asp, perfective: asp ? asp.aspect === 'pf' : null };
+  }
+
+  // The same view model from a Wiktionary entry: forms straight from the entry, rule and badge from the same analysis.
+  function liveView(entry) {
+    const word = entry.word;
+    const forms = { present: entry.present || null, alt: entry.alt || [], past: entry.past || null, imperative: entry.imperative || null };
+    const analysis = forms.present ? LG.conj.analyse(word, forms.present, LG.rules.PATTERNS) : null;
+    const tier = LG.rules.tierFor(analysis);
+    const pattern = analysis && tier !== 'whole' ? patternOf(analysis.patternId) : null;
+    const items = LG.app.ctx && LG.app.ctx.items;
+    const local = LG.verbs.aspectFor(items || [], word);
+    const asp = local || (entry.perfective === true || entry.perfective === false
+      ? { aspect: entry.perfective ? 'pf' : 'impf', partner: entry.partner || null } : null);
+    return { word, forms, analysis, tier, pattern, asp, perfective: asp ? asp.aspect === 'pf' : null, live: entry };
+  }
+
+  // Cache key: the typed text, trimmed and accent-folded (same fold as the local lookup).
+  function cacheKey(text) {
+    return LG.text.fold(LG.text.normalizeCell(text), 'pl');
+  }
+
+  function cacheGet(word) {
+    const c = LG.storage.loadVerbCache();
+    const e = c[cacheKey(word)];
+    return e && typeof e === 'object' && typeof e.word === 'string' ? e : null;
+  }
+
+  function cachePut(word, entry) {
+    try {
+      const c = LG.storage.loadVerbCache();
+      for (const k of [cacheKey(word), cacheKey(entry.word)]) { delete c[k]; c[k] = entry; }
+      const keys = Object.keys(c);
+      for (let i = 0; i < keys.length - CACHE_MAX; i++) delete c[keys[i]];
+      LG.storage.saveVerbCache(c);
+    } catch (e) { /* storage trouble never breaks the lookup */ }
   }
 
   // Other verbs with the same pattern id, scanned in chunks (the walk over all verbs happens at most once per
@@ -190,6 +229,7 @@
 
   function aboutBody(v) {
     const p = v.pattern;
+    if (p && v.live) return [h('p', { class: 'small' }, 'Pattern: ', h('strong', null, p.label), '. Example: ', h('span', { lang: 'pl' }, p.example), '.')];
     if (!p) return [h('p', { class: 'muted small' }, 'This verb does not follow one of the patterns, so it has no similar verbs to show.')];
     const sims = h('p', { class: 'small' }, 'Finding verbs that follow the same pattern…');
     const box = [h('p', { class: 'small' }, 'Pattern: ', h('strong', null, p.label), '. Example: ', h('span', { lang: 'pl' }, p.example), '.'), sims];
@@ -257,8 +297,15 @@
       h('span', { class: 'pill' }, v.asp ? (v.asp.aspect === 'pf' ? 'pf.' : 'impf.') : 'aspect not known'),
       v.asp && v.asp.partner ? h('span', { class: 'muted small' }, 'aspect partner: ', h('span', { lang: 'pl' }, v.asp.partner)) : null);
     const summary = h('div', { class: 'stack', style: 'min-width:0' }, bigVerb(v), meta);
+    const e = v.live;
+    const link = e && typeof e.url === 'string' && e.url.startsWith(WIKI_PREFIX)
+      ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Wiktionary page') : null;
+    if (e) {
+      meta.append(h('span', { class: 'muted small' }, 'from Wiktionary', link ? [' · ', link] : null),
+        e.reflexive ? h('span', { class: 'muted small' }, 'reflexive: się') : null);
+    }
     if (!tenses.length) {
-      return LG.dom.fold(summary, [h('p', null, 'The forms are not in the local data.'), wiktButton()], { open: true });
+      return LG.dom.fold(summary, [h('p', null, e ? 'The Wiktionary page has no forms for this verb.' : 'The forms are not in the local data.'), e ? null : wiktButton(v.word)], { open: true });
     }
     const chips = h('div');
     const rule = h('div', { class: 'stack' });
@@ -278,7 +325,8 @@
     };
     draw();
     const body = h('div', { class: 'stack' },
-      v.forms.present ? null : h('p', { class: 'muted small' }, 'Present forms are not in the local data.'),
+      v.forms.present ? null : h('div', { class: 'stack' }, h('p', { class: 'muted small' }, e ? 'Present forms are not on the Wiktionary page.' : 'Present forms are not in the local data.'), e ? null : wiktButton(v.word)),
+      e ? null : h('div', null, wiktButton(v.word, 'Check the dictionary page', true)),
       chips,
       LG.dom.fold('The rule', rule),
       LG.dom.fold('The forms', forms),
@@ -287,29 +335,68 @@
     return LG.dom.fold(summary, body, { open: true });
   }
 
-  function wiktButton() {
-    return h('button', { class: 'btn btn-small', type: 'button', disabled: true }, 'Look it up on Wiktionary (coming soon)');
+  function wiktButton(word, label, quiet) {
+    const text = label || 'Look it up on Wiktionary';
+    const btn = h('button', { class: 'btn btn-small' + (quiet ? ' btn-link' : ''), type: 'button', onclick: () => {
+      btn.disabled = true;
+      btn.textContent = 'fetching\u2026';
+      Promise.resolve(live ? live(word) : null).then((ok) => { if (ok === false && btn.isConnected) { btn.disabled = false; btn.textContent = text; } });
+    } }, text);
+    return btn;
   }
 
   function lookupTab(host) {
     const input = h('input', { type: 'text', lang: 'pl', placeholder: 'pisać, napisac, robić …', autocomplete: 'off', autocapitalize: 'off',
       spellcheck: 'false', 'aria-label': 'Verb', class: 'link-input' });
     const msg = h('div', { class: 'stack', role: 'status' });
+    const note = h('div', { class: 'stack', role: 'status' }); // live-lookup errors; apart from msg so the button that started it stays
     const result = h('div');
+    reqToken++;
     const open = (word) => {
+      reqToken++;
       lastWord = word;
       input.value = word;
       clear(msg);
+      clear(note);
       clear(result).append(resultBox(viewOf(word)));
     };
+    const showLive = (entry, word) => {
+      lastWord = LG.verbs.entry(index, word) ? word : null;
+      clear(msg);
+      clear(note);
+      clear(result).append(resultBox(liveView(entry)));
+    };
+    // Resolves false when the button should be re-enabled (error or stale), true after a rendered result.
+    live = async (word) => {
+      const my = ++reqToken;
+      let entry = null;
+      try { entry = cacheGet(word); } catch (e) { entry = null; }
+      if (!entry) {
+        const res = await LG.wikt.fetchVerb(word);
+        if (my !== reqToken || !note.isConnected) return true;
+        if (!res.entry) {
+          const retry = () => { clear(note); live(word); };
+          clear(note).append(res.error === 'ratelimit'
+            ? h('p', { class: 'small' }, 'Wiktionary asked us to slow down. Try again in a few seconds. ', h('button', { class: 'btn btn-small', type: 'button', onclick: retry }, 'Retry'))
+            : h('p', { class: 'small' }, res.error === 'network' ? 'No connection. The local verbs still work.' : 'Wiktionary has no verb page for this word'));
+          return false;
+        }
+        entry = res.entry;
+        cachePut(word, entry);
+      }
+      showLive(entry, word);
+      return true;
+    };
     const find = () => {
+      reqToken++;
       const text = input.value.trim();
       clear(result);
+      clear(note);
       lastWord = null;
       if (!text) { clear(msg).append(h('p', { class: 'small' }, 'Type a verb first.')); return; }
       const hits = LG.verbs.find(index, text);
       if (!hits.length) {
-        clear(msg).append(h('p', { class: 'small' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '\u2026' : text) + '". Check the spelling.'), h('div', null, wiktButton()));
+        clear(msg).append(h('p', { class: 'small' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '\u2026' : text) + '". Check the spelling.'), h('div', null, wiktButton(text)));
         return;
       }
       const typed = LG.text.lower(LG.text.normalizeCell(text), 'pl');
@@ -327,7 +414,7 @@
         tries.length ? h('div', { class: 'btn-row' }, h('span', { class: 'muted small' }, 'Try:'),
           tries.map((w) => h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => open(w) }, w))) : null,
         h('p', { class: 'muted small' }, 'Accents are optional: "pisac" finds "pisać".'),
-        msg),
+        msg, note),
       result);
     if (lastWord && LG.verbs.entry(index, lastWord)) open(lastWord);
     else input.focus();
