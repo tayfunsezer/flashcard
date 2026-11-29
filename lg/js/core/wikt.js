@@ -94,6 +94,13 @@
   }
 
   // Fetch and parse one verb. Never throws.
+  // The page title (and the cache key) for typed text: trimmed, NFC, lowercase, trailing punctuation and spaces
+  // dropped ('iść.' → 'iść'). Accents are kept: kąpać and kapać are different pages.
+  function title(text) {
+    if (text === null || text === undefined) return '';
+    return String(text).normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pl').replace(/[\s\p{P}]+$/u, '');
+  }
+
   async function fetchVerb(title, fetchFn) {
     const t = typeof title === 'string' ? title.trim() : '';
     if (!t) return { error: 'notfound' };
@@ -120,5 +127,5 @@
     return { entry: { word: p.word, perfective: p.perfective, reflexive: p.reflexive, present: p.present, alt: [], past: p.past, imperative: p.imperative, partner: p.partner, source: 'wiktionary', url: WIKI + encodeURIComponent(t) } };
   }
 
-  LG.wikt = { url, parse, fetchVerb };
+  LG.wikt = { url, parse, title, fetchVerb };
 })(globalThis.LG = globalThis.LG || {});

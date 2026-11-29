@@ -132,6 +132,17 @@
   const page = (text) => ({ query: { pages: [{ title: 'x', revisions: [{ slots: { main: { content: text } } }] }] } });
   const okRes = (body) => ({ ok: true, status: 200, json: async () => body });
 
+  T.test('wikt.title: trimmed, NFC, lowercase, trailing punctuation dropped, accents kept', () => {
+    T.eq(LG.wikt.title('  iść. '), 'iść');
+    T.eq(LG.wikt.title('Kąpać?!'), 'kąpać');
+    T.eq(LG.wikt.title('kapać'), 'kapać');
+    T.ok(LG.wikt.title('kąpać') !== LG.wikt.title('kapać'), 'kąpać and kapać are different titles');
+    T.eq(LG.wikt.title('dąć'), 'dąć');
+    T.eq(LG.wikt.title('ka\u0328pac\u0301'), 'kąpać');
+    T.eq(LG.wikt.title('bać się,'), 'bać się');
+    T.eq(LG.wikt.title(''), '');
+    T.eq(LG.wikt.title(null), '');
+  });
   T.test('wikt.url builds the pl.wiktionary API url with an encoded title', () => {
     const u = W.url('pisać');
     T.ok(u.startsWith('https://pl.wiktionary.org/w/api.php?'));

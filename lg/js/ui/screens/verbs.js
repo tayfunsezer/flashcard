@@ -17,7 +17,7 @@
   const MODES = { ending: 'Type the ending', change: 'Type changed letters + ending', whole: 'Type the whole form' };
   const FB = { correct: 'fb-ok', almost: 'fb-almost', wrong: 'fb-bad' };
   const SIMILAR_MAX = 6;
-  const SCAN_CHUNK = 1500;
+  const SCAN_CHUNK = 300; // verbs per tick, small enough to keep typing smooth
 
   // Module state: the loaded index, the open tab, the last verb and the practice mode survive app.refresh().
   let index = null;
@@ -26,6 +26,7 @@
   let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
   let mode = 'ending';
   let live = null; // set by lookupTab: the live Wiktionary fetch for the open Look up tab (null elsewhere)
+  let openWord = null; // set by lookupTab: opens a local headword in the Look up tab (similar-verb links)
   let reqToken = 0; // bumped by every new search, open or live fetch so a late answer is dropped
   const WIKI_PREFIX = 'https://pl.wiktionary.org/wiki/';
   const CACHE_MAX = 200;
@@ -44,7 +45,12 @@
     const pattern = analysis && tier !== 'whole' ? patternOf(analysis.patternId) : null;
     const items = LG.app.ctx && LG.app.ctx.items;
     const asp = LG.verbs.aspectFor(items || [], word);
-    return { word, forms, analysis, tier, pattern, asp, perfective: asp ? asp.aspect === 'pf' : null };
+    return { word, forms, analysis, tier, pattern, asp, perfective: asp ? asp.aspect === 'pf' : null, pastRule: pastRuleOf(word, forms) };
+  }
+
+  // Whether the pattern's past rule may be stated (and the past split into base and ending) for this verb.
+  function pastRuleOf(word, forms) {
+    return !!forms.past && LG.rules.pastFollowsRule(word, forms.past);
   }
 
   // The same view model from a Wiktionary entry: forms straight from the entry, rule and badge from the same analysis.
@@ -58,12 +64,12 @@
     const local = LG.verbs.aspectFor(items || [], word);
     const asp = local || (entry.perfective === true || entry.perfective === false
       ? { aspect: entry.perfective ? 'pf' : 'impf', partner: entry.partner || null } : null);
-    return { word, forms, analysis, tier, pattern, asp, perfective: asp ? asp.aspect === 'pf' : null, live: entry };
+    return { word, forms, analysis, tier, pattern, asp, perfective: asp ? asp.aspect === 'pf' : null, pastRule: pastRuleOf(word, forms), live: entry };
   }
 
-  // Cache key: the typed text, trimmed and accent-folded (same fold as the local lookup).
+  // Cache key: the Wiktionary title (trimmed, NFC, lowercase, accents kept, so kąpać and kapać never share a key).
   function cacheKey(text) {
-    return LG.text.fold(LG.text.normalizeCell(text), 'pl');
+    return LG.wikt.title(text);
   }
 
   // A cached entry is used only when its shape is what the result view expects; otherwise it is dropped (a miss).
@@ -75,12 +81,14 @@
       && (e.perfective === true || e.perfective === false || e.perfective === null);
   }
 
-  function cacheGet(word) {
+  // headword: the request came from a local headword, so the entry must be that very verb (an old cache written
+  // with accent-folded keys could hold kąpać under the key of kapać).
+  function cacheGet(word, headword) {
     const c = LG.storage.loadVerbCache();
     const k = cacheKey(word);
     const e = c[k];
     if (e === undefined) return null;
-    if (validEntry(e)) return e;
+    if (validEntry(e)) return headword && LG.wikt.title(e.word) !== k ? null : e;
     try { delete c[k]; LG.storage.saveVerbCache(c); } catch (x) { /* ignore */ }
     return null;
   }
@@ -160,8 +168,9 @@
       });
     }
     if (tense === 'past') {
+      const plain = whole || !v.pastRule; // a past that does not follow the rule is shown and typed whole
       return LG.conj.pastRows(v.forms.past).map((r, i) => ({
-        who: r.who, cells: [pastSlot(r.m, PAST_TAILS.m[i], whole), pastSlot(r.f, PAST_TAILS.f[i], whole)],
+        who: r.who, cells: [pastSlot(r.m, PAST_TAILS.m[i], plain), pastSlot(r.f, PAST_TAILS.f[i], plain)],
       }));
     }
     return v.forms.imperative.map((form, i) => ({ who: IMP_WHO[i], cells: [{ base: form, ending: '', changed: null, whole: true }] }));
@@ -203,6 +212,8 @@
     if (tense === 'past') out.push(h('p', { class: 'muted small' }, 'In the plural, "masculine" means a group with at least one man; "feminine" is every other group.'));
     if (v.tier === 'whole') {
       out.push(h('p', { class: 'muted small' }, 'Whole forms: no split, because no single rule covers this verb.'));
+    } else if (tense === 'past' && !v.pastRule) {
+      out.push(h('p', { class: 'muted small' }, 'Whole forms: this past does not follow the rule.'));
     } else if (tense !== 'imperative') {
       const hasChange = rows.some((r) => r.cells.some((s) => s.changed));
       const hasExc = rows.some((r) => r.cells.some((s) => s.exception));
@@ -229,7 +240,8 @@
     if (!p) {
       return [h('p', { class: 'vrule' }, 'No single pattern covers this verb, so the forms are shown whole and no rule is claimed. Learn them as they are.')];
     }
-    const text = tense === 'past' ? 'Past: ' + p.past : tense === 'imperative' ? 'Imperative: ' + p.imperative : p.explainEn;
+    const text = tense === 'past' ? (v.pastRule ? 'Past: ' + p.past : 'This verb\'s past does not follow the rule: learn it whole.')
+      : tense === 'imperative' ? 'Imperative: ' + p.imperative : p.explainEn;
     const out = [h('p', { class: 'vrule' }, text)];
     const labels = LG.rules.changeLabels(v.analysis.changes);
     if (tense === 'present' && labels.length) out.push(h('p', { class: 'small' }, 'Letter change in this verb: ', h('strong', null, labels.join(', ')), '.'));
@@ -250,8 +262,14 @@
     const fill = () => {
       similarFor(p.id).then((list) => {
         const others = list.filter((w) => w !== v.word).slice(0, SIMILAR_MAX);
+        // Each similar verb is a link-style button that opens it in Look up (text nodes only, never innerHTML).
+        const links = [];
+        others.forEach((w, i) => {
+          if (i) links.push(', ');
+          links.push(h('button', { class: 'btn btn-link btn-small', type: 'button', lang: 'pl', onclick: () => { if (openWord) openWord(w); } }, w));
+        });
         clear(sims).append(...(others.length
-          ? ['Verbs that follow the same pattern: ', h('span', { lang: 'pl' }, others.join(', ')), '.']
+          ? ['Verbs that follow the same pattern: ', ...links, '.']
           : ['No other verb in the data follows this pattern without an exception.']));
       }, () => { clear(sims).append('Could not list similar verbs.'); });
     };
@@ -340,7 +358,7 @@
     draw();
     const body = h('div', { class: 'stack' },
       v.forms.present ? null : h('div', { class: 'stack' }, h('p', { class: 'muted small' }, e ? 'Present forms are not on the Wiktionary page.' : 'Present forms are not in the local data.'), e ? null : wiktButton(v.word)),
-      e ? null : h('div', null, wiktButton(v.word, 'Check the dictionary page', true)),
+      e || !v.forms.present ? null : h('div', null, wiktButton(v.word, 'Check the dictionary page', true)),
       chips,
       LG.dom.fold('The rule', rule),
       LG.dom.fold('The forms', forms),
@@ -381,12 +399,14 @@
       clear(result).append(resultBox(liveView(entry)));
     };
     // Resolves false after an error (the button is re-enabled); true after a rendered result or when the answer was stale.
+    openWord = open;
     live = async (word) => {
       const my = ++reqToken;
+      const title = LG.wikt.title(word);
       let entry = null;
-      try { entry = cacheGet(word); } catch (e) { entry = null; }
+      try { entry = cacheGet(word, !!LG.verbs.entry(index, word)); } catch (e) { entry = null; }
       if (!entry) {
-        const res = await LG.wikt.fetchVerb(word.trim().toLowerCase());
+        const res = await LG.wikt.fetchVerb(title);
         if (my !== reqToken || !note.isConnected) return true;
         if (!res.entry) {
           const retry = () => { clear(note); live(word); };
@@ -394,7 +414,8 @@
           if (nf) nf.remove(); // one message only: the live note replaces the "Not found" line, the button stays
           clear(note).append(res.error === 'ratelimit'
             ? h('p', { class: 'small' }, 'Wiktionary asked us to slow down. Try again in a few seconds. ', h('button', { class: 'btn btn-small', type: 'button', onclick: retry }, 'Retry'))
-            : h('p', { class: 'small' }, res.error === 'network' ? 'No connection. The local verbs still work.' : 'Wiktionary has no verb page for this word'));
+            : h('p', { class: 'small' }, res.error === 'network' ? 'No connection. The local verbs still work.'
+              : 'Wiktionary has no verb page for this word. Wiktionary needs the Polish letters, for example iść.'));
           return false;
         }
         entry = res.entry;
