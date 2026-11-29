@@ -86,7 +86,7 @@ Picked: **SJP as the main source.** The user decided this on 2026-11-28 and canc
 
 - A generator tool (`tools/sjp_verbs.py`, Python standard library) reads `pl_PL.dic` and `pl_PL.aff` (ISO-8859-2) and writes one committed JSON file, `lg/data/verbs.json`, with (1) the verb headwords with only the verb flags, for example `pisać/BGHJ`, and (2) the suffix rules of those flags. It does **not** store the forms. Pre-generating every form for about 26,600 verbs would be roughly 13 MB, while the flags plus rules are well under 1 MB. A small rule engine in the app (`LG.morph`) generates the forms in the browser. Decided while writing the plan.
 - Flag roles come from the number of forms a flag generates, measured, not guessed (tested on 26,646 verbs with a past flag): 6 forms ending in a person pattern = present (future for perfective verbs); 6 forms whose first form ends in -że = imperative (order: ty+że, ty, my+ż, my, wy+cież, wy); 26 = past with conditionals (the first 13 are the past: -łem, -łam, -łeś, -łaś, -ł, -ła, -ło, -liśmy, -łyśmy, -liście, -łyście, -li, -ły); 11, 10, 8 and 1 = participles, gerund and impersonal forms, which are dropped.
-- Tested facts: `pisać` J gives piszę ... piszą; `prosić`, `puścić`, `robić`, `wziąć`, `ciągnąć` use flag I; `dać`, `widzieć`, `umieć` use flag h (so `dadzą` is a real form); `lać` J gives leję; 26,129 of the 26,646 verbs have exactly one present group, 278 have two (variants), 238 have none.
+- Tested facts: `pisać` J gives piszę ... piszą; `prosić`, `puścić`, `robić`, `wziąć`, `ciągnąć` use flag I; `dać`, `widzieć`, `umieć` use flag h (so `dadzą` is a real form); `lać` J gives leję; measured again with `LG.morph.forms` after the morph fix (2026-11-29): 26,061 of the 26,646 verbs have exactly one present group, 550 have two (variants, `alt`), 35 have none.
 - Irregular verbs such as `iść` are stored as bare headwords with no flags (the forms `idę`, `idziesz`, `szedł` are separate entries). Their labelled forms are not in this data, so the page says "forms not in the local data" and offers the live Wiktionary button. The generator prints how many such verbs there are.
 - Attribution to SJP.PL (CC BY 4.0, one of its offered licences) goes in the app's About line and in the generated file header.
 
@@ -137,14 +137,16 @@ Measured with `node lg/tests/dev/measure-patterns.js` and the generator output a
 - `data/verbs.json`: 26,646 verbs, 604,662 bytes, source line "SJP.PL hunspell 2026-11-01, CC BY 4.0". 26,611 have a present; 35 have none (bać, być, mieć, spać, ciąć, ...).
 - 21 patterns. 26,122 of the 26,611 verbs with a present match one; 489 do not (families with a changing base: -ść, -źć, -c, -rzeć ...) and are learned whole.
 - The `zaczac` pattern (-ąć → -nę, 75 verbs) is badged Learn whole: only 24 of its verbs have no base change, and those 24 are shown as Learn whole as well.
-- Tests: 336 in `node lg/tests/run-node.js`, plus `tools/test_sjp_verbs.py` (4 tests).
+- Tests: 339 in `node lg/tests/run-node.js`, plus `tools/test_sjp_verbs.py` (4 tests).
 
 Deviations from the design:
 
 - `LG.verbs.index` also returns `data`.
 - `app.go` lets 'verbs' open without a loaded file.
-- The Rules tab evidence floors the percentage and caps it at 99 unless every verb fits; a whole pattern shows a count only.
+- The Rules tab evidence floors the percentage and caps it at 99 unless every verb fits; a whole pattern shows a count only. A verb fits the present only when it has no exception slot and `LG.rules.tierFor` does not call it whole (the badge Look up shows), so `ac-pisac` reads 554 verbs, 90% (53 are Learn whole: jechać, dostać ...); Start here counts the same fitting verbs (74%).
+- Look up states the pattern's past rule only when all 13 past forms equal `LG.rules.pastPredicted` (`pastFollowsRule`); otherwise (205 verbs, e.g. biegnąć → biegł, rosnąć → rósł, oprzeć → oparł) it says the past does not follow the rule and shows the past whole, as the Past tab does.
+- The Wiktionary cache key is `LG.wikt.title` (accents kept), and a hit for a local headword must have that same `word`, so kąpać and kapać never share an entry.
 - Similar verbs are shown in alphabetical data order, so they can be obscure.
-- Second present variants (278 verbs) are not shown.
+- Second present variants (550 verbs) are not shown.
 - Wiktionary gives ja/on/oni present and the imperative ty; ty/my/wy are derived from the 3rd person.
 - The Wiktionary cache is `lg.verbcache` in localStorage, capped at 400 keys (about 200 verbs; an entry sits under the typed key and the headword key).

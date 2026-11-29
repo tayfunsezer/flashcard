@@ -516,4 +516,3 @@ input.cloze-input { font-size: 1.125rem; width: 100%; max-width: 100%; min-heigh
 .vtable { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .vtable th { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; text-align: left; padding: 4px 10px 6px; }
 .vtable td { padding: 6px 10px; border-top: 1px solid var(--border); white-space: nowrap; }
-.vcards { display: flex; flex-direction: column; gap: 12px; }

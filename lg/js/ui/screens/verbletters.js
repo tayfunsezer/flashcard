@@ -99,5 +99,5 @@
       LG.dom.fold('Drill', drill(index), { className: 'rule-card' })));
   }
 
-  LG.screens.verbletters = { render, drillItems };
+  LG.screens.verbletters = { render };
 })(globalThis.LG = globalThis.LG || {});

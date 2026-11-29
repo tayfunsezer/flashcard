@@ -39,13 +39,13 @@ js/core/      pure logic, no DOM; unit-tested
   aspect.js      Aspect pairs: parse (`X (impf.) & Y (pf.) extras`, either order), pairIds, directions (Random = half each way), card (no aspect label in Random), answers/grade (partner verb, extras optional), reveal
   voice.js       TTS voice choice (pure): rank (Premium 3 > Enhanced 2 > on-device 1 > online 0), forLang (primary-subtag match, best first), pick (saved voice if it still exists, else best), label
   reload.js      reparse/diff/bannerText for Refresh file; carryOver (edited rows: same source or same target, unique pairs only) + carryState (moves progress to the corrected row)
-  morph.js       Verb forms (spec 2026-11-28-verb-conjugation-design.md): forms(entry) = present/alt/past/imperative built from the compact SJP rules in data/verbs.json
-  verbs.js       index(data) (accent-insensitive lookup; also returns `data`), entry, search. verbs.json is fetched lazily over HTTP, never on file://
-  rules.js       PATTERNS (21 ending patterns, badge regular|change|whole), GROUPS, LETTER_CHANGES, tierFor, past rule, evidence (floored %, capped at 99 unless every verb fits)
-  conj.js        analyse(forms) -> pattern + base/ending split + letter changes, pastRows/tenseLabel, answer checking for the practice
-  wikt.js        pl.wiktionary.org live lookup: parses a page into an entry shaped like morph.forms (+ word, perfective, partner, source, url); ty/my/wy derived from the 3rd person; `fetch` injected for tests
+  morph.js       Verb forms (spec 2026-11-28-verb-conjugation-design.md): forms(data, entry) = present/alt/past/imperative built from the compact SJP rules in data/verbs.json
+  verbs.js       index(data) (accent-insensitive lookup; also returns `data`), find, entry, aspectFor (aspect from the loaded word rows), load (fetch + index, cached). verbs.json is fetched lazily over HTTP, never on file://
+  rules.js       PATTERNS (21 ending patterns, badge regular|change|whole), GROUPS, LETTER_CHANGES, tierFor, pastPredicted / pastFollowsRule (the past rule; Look up states it only when all 13 forms follow it), evidence (n, fit = no exception slot and not 'whole' by tierFor; floored %, capped at 99 unless every verb fits)
+  conj.js        analyse(word, present, patterns) -> pattern + base/ending split + letter changes, pastRows/tenseLabel, answer checking for the practice
+  wikt.js        pl.wiktionary.org live lookup: parses a page into an entry shaped like morph.forms (+ word, perfective, partner, source, url); title(text) = the page title and cache key (NFC, lowercase, trailing punctuation dropped, accents kept); ty/my/wy derived from the 3rd person; `fetch` injected for tests
 js/store/storage.js  localStorage 'lg.state'; IndexedDB db 'lg' store 'dataset' keys 'current' (dataset), 'handle' (FileSystemFileHandle) and 'repoDir' (repeated-words FileSystemDirectoryHandle, Export a day) and 'repoReadDir' (the Load screen's Repeat words folder) and 'notes' (Claude answers, `LG.claude.normaliseNotes`); also localStorage 'lg.verbcache' (loadVerbCache/saveVerbCache: Wiktionary entries, capped at 400 keys, never part of 'lg.state')
-js/ui/dom.js         h(tag, attrs, ...children) element builder, clear, download, pickFile, pickFileWithHandle, withTimeout
+js/ui/dom.js         h(tag, attrs, ...children) element builder, clear, download, pickFile, pickFileWithHandle, withTimeout, fold (collapsible `<details class="fold">` box)
 js/ui/speech.js      LG.speech: speechSynthesis wrapper (cached async voice list, `speak(text, lang)` cancels the previous one, `button(getText)` = Listen button hidden when no voice); only the learned language is spoken
 js/ui/app.js         LG.app: state holder, router go(name, params), banners, ctx, filters, refreshFile, boot
 js/ui/catpicker.js, sample.js (built-in Polish/English sample rows)
@@ -93,7 +93,7 @@ Item = { id: 'i…' /* cyrb53(normSource \u0001 normTarget) */, source, target, 
 
 ## Working on lg
 1. Put logic in `js/core` as pure functions taking `(state, …, nowMs, rand)`; inject time and randomness so tests are deterministic (`LG.rng.seeded(n)`).
-2. Write or extend `tests/<module>.test.js` first. Run `tests.html` in the browser or `node tests/run-node.js` (265 passing as of 2026-11-28; `T.run()` is async, so tests may be `async`). On this Mac, Node comes from nvm (`nvm install <major>`), not Homebrew.
+2. Write or extend `tests/<module>.test.js` first. Run `tests.html` in the browser or `node tests/run-node.js` (339 passing as of 2026-11-29; `T.run()` is async, so tests may be `async`). On this Mac, Node comes from nvm (`nvm install <major>`), not Homebrew.
 3. Wire the UI in `js/ui/screens/*` with `h()`. Use `app.banner(text, kind)` for messages, never `alert`; a `window.confirm` is used only for destructive actions.
 4. Changing the State shape: bump `LG.state.VERSION`, then migrate in `withDefaults` (which also covers imported progress files) and add a state test.
 5. Changing the import/export JSON: keep it readable by the `fc/` app or document the break (see `../CLAUDE.md`). Keep `markedQuiz` → `jsonToDataset` ids round-tripping (`marked.test.js`).
