@@ -77,7 +77,7 @@
     const ev = R.evidence(rows);
     T.ok(ev instanceof Map);
     T.eq([...ev.keys()], ['ac-pisac']);
-    T.eq(ev.get('ac-pisac'), { n: 3, presentPct: 66, pastPct: 33 });
+    T.eq(ev.get('ac-pisac'), { n: 3, fit: 2, presentPct: 66, pastPct: 33 });
     T.eq(R.evidence([]).size, 0);
   });
 
@@ -85,10 +85,47 @@
     const an = (exc) => ({ patternId: 'p', tier: 'regular', slots: [], changes: [], exceptions: exc });
     const rows = [];
     for (let i = 0; i < 1000; i++) rows.push({ word: 'czytać', analysis: an(i === 0 ? [5] : []), past: R.pastPredicted('czytać', 'p') });
-    T.eq(R.evidence(rows).get('p'), { n: 1000, presentPct: 99, pastPct: 100 });
+    T.eq(R.evidence(rows).get('p'), { n: 1000, fit: 999, presentPct: 99, pastPct: 100 });
     const miss = rows.slice(0, 1000).map((r, i) => (i === 1 ? Object.assign({}, r, { past: null }) : r));
     T.eq(R.evidence(miss).get('p').pastPct, 99);
-    T.eq(R.evidence([rows[1]]).get('p'), { n: 1, presentPct: 100, pastPct: 100 });
+    T.eq(R.evidence([rows[1]]).get('p'), { n: 1, fit: 1, presentPct: 100, pastPct: 100 });
+  });
+
+  T.test('evidence: a verb that Look up calls Learn whole does not fit the present', () => {
+    // jechać and dostać match ac-pisac with no exception slot, but their changes ('ech → ad', 't → tan') are a
+    // different base, so LG.rules.tierFor says whole and Look up shows the badge Learn whole.
+    const an = (changes) => ({ patternId: 'ac-pisac', tier: 'change', slots: [], changes, exceptions: [] });
+    const rows = [
+      { word: 'pisać', analysis: an(['s → sz']), past: R.pastPredicted('pisać', null) },
+      { word: 'jechać', analysis: an(['ech → ad', 'ch → dzi']), past: null },
+      { word: 'dostać', analysis: an(['t → tan']), past: R.pastPredicted('dostać', null) },
+      { word: 'kazać', analysis: an(['z → ż']), past: R.pastPredicted('kazać', null) },
+    ];
+    T.eq(R.tierFor(rows[1].analysis), 'whole');
+    T.eq(R.evidence(rows).get('ac-pisac'), { n: 4, fit: 2, presentPct: 50, pastPct: 75 });
+    const all = rows.slice(0, 1).concat([rows[3]]);
+    T.eq(R.evidence(all).get('ac-pisac'), { n: 2, fit: 2, presentPct: 100, pastPct: 100 });
+  });
+
+  // Past forms copied from data/verbs.json (LG.morph.forms on the real SJP data).
+  const REAL_PAST = {
+    'biegnąć': ['biegłem', 'biegłam', 'biegłeś', 'biegłaś', 'biegł', 'biegła', 'biegło', 'biegliśmy', 'biegłyśmy', 'biegliście', 'biegłyście', 'biegli', 'biegły'],
+    'rosnąć': ['rosłem', 'rosłam', 'rosłeś', 'rosłaś', 'rósł', 'rosła', 'rosło', 'rośliśmy', 'rosłyśmy', 'rośliście', 'rosłyście', 'rośli', 'rosły'],
+    'oprzeć': ['oparłem', 'oparłam', 'oparłeś', 'oparłaś', 'oparł', 'oparła', 'oparło', 'oparliśmy', 'oparłyśmy', 'oparliście', 'oparłyście', 'oparli', 'oparły'],
+    'czytać': ['czytałem', 'czytałam', 'czytałeś', 'czytałaś', 'czytał', 'czytała', 'czytało', 'czytaliśmy', 'czytałyśmy', 'czytaliście', 'czytałyście', 'czytali', 'czytały'],
+    'pisać': ['pisałem', 'pisałam', 'pisałeś', 'pisałaś', 'pisał', 'pisała', 'pisało', 'pisaliśmy', 'pisałyśmy', 'pisaliście', 'pisałyście', 'pisali', 'pisały'],
+    'ciągnąć': ['ciągnąłem', 'ciągnęłam', 'ciągnąłeś', 'ciągnęłaś', 'ciągnął', 'ciągnęła', 'ciągnęło', 'ciągnęliśmy', 'ciągnęłyśmy', 'ciągnęliście', 'ciągnęłyście', 'ciągnęli', 'ciągnęły'],
+  };
+
+  T.test('pastFollowsRule: true only when all 13 forms are the rule', () => {
+    for (const w of ['biegnąć', 'rosnąć', 'oprzeć']) T.eq(R.pastFollowsRule(w, REAL_PAST[w]), false, w);
+    for (const w of ['czytać', 'pisać', 'ciągnąć']) T.eq(R.pastFollowsRule(w, REAL_PAST[w]), true, w);
+    const one = REAL_PAST['pisać'].slice();
+    one[12] = 'pisaly';
+    T.eq(R.pastFollowsRule('pisać', one), false);
+    T.eq(R.pastFollowsRule('pisać', REAL_PAST['pisać'].slice(0, 12)), false);
+    T.eq(R.pastFollowsRule('pisać', null), false);
+    T.eq(R.pastFollowsRule('', []), false);
   });
 
   T.test('patterns drive LG.conj.analyse as the verb page expects', () => {

@@ -4,7 +4,7 @@
   // Rules by ending: every present pattern as one collapsed box, grouped by infinitive ending. The evidence line
   // (how many verbs fit) is counted once over the whole verb list, in chunks, and cached in module state.
   const WHO = ['ja', 'ty', 'on', 'my', 'wy', 'oni'];
-  const CHUNK = 1500;
+  const CHUNK = 300; // verbs per tick, small enough to keep typing smooth
 
   let group = 'Start here';
   // scan: words, cursor, rows, map (the result), host (the tab currently waiting), onDone (fills its evidence lines).
@@ -47,8 +47,9 @@
   function startNote() {
     const base = 'The most common patterns.';
     if (!scan.map || !scan.total) return base;
-    const n = LG.rules.START.reduce((a, id) => a + (scan.map.get(id) ? scan.map.get(id).n : 0), 0);
-    return base + ' Together these cover ' + Math.round(100 * n / scan.total) + '% of the verbs in the data.';
+    // Only verbs that follow the pattern (fit), so a verb Look up calls Learn whole is not counted.
+    const n = LG.rules.START.reduce((a, id) => a + (scan.map.get(id) ? scan.map.get(id).fit : 0), 0);
+    return base + ' Together they explain ' + Math.floor(100 * n / scan.total) + '% of the verbs in the data.';
   }
 
   function formsOf(index, word) {

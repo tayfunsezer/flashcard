@@ -269,11 +269,19 @@
     return PAST.map((e) => base + e);
   }
 
+  // True only when the 13 past forms are exactly what pastPredicted gives (biegnąć → biegł is false).
+  function pastFollowsRule(word, past) {
+    const want = pastPredicted(word, null);
+    return Array.isArray(past) && want.length === 13 && past.length === 13 && past.every((f, i) => f === want[i]);
+  }
+
   // Whole percent, rounded down; 100 only when every verb fits.
   function pct(fit, n) {
     return fit === n ? 100 : Math.min(99, Math.floor((100 * fit) / n));
   }
 
+  // Per pattern id: n verbs, fit = verbs that follow the present (no exception slot and not 'whole' by tierFor,
+  // the same badge Look up shows), presentPct and pastPct.
   function evidence(rows) {
     const acc = new Map();
     for (const r of rows || []) {
@@ -282,16 +290,15 @@
       let a = acc.get(id);
       if (!a) acc.set(id, (a = { n: 0, present: 0, past: 0 }));
       a.n++;
-      if (!r.analysis.exceptions || r.analysis.exceptions.length === 0) a.present++;
-      const want = pastPredicted(r.word, id);
-      if (Array.isArray(r.past) && r.past.length === want.length && r.past.every((f, i) => f === want[i])) a.past++;
+      if ((!r.analysis.exceptions || r.analysis.exceptions.length === 0) && tierFor(r.analysis) !== 'whole') a.present++;
+      if (pastFollowsRule(r.word, r.past)) a.past++;
     }
     const out = new Map();
     for (const [id, a] of acc) {
-      out.set(id, { n: a.n, presentPct: pct(a.present, a.n), pastPct: pct(a.past, a.n) });
+      out.set(id, { n: a.n, fit: a.present, presentPct: pct(a.present, a.n), pastPct: pct(a.past, a.n) });
     }
     return out;
   }
 
-  LG.rules = { PATTERNS, GROUPS, GROUP_NOTES, START, LETTER_CHANGES, KNOWN_CHANGES, DRILL, changeLabels, tierFor, pastPredicted, evidence };
+  LG.rules = { PATTERNS, GROUPS, GROUP_NOTES, START, LETTER_CHANGES, KNOWN_CHANGES, DRILL, changeLabels, tierFor, pastPredicted, pastFollowsRule, evidence };
 })(globalThis.LG = globalThis.LG || {});
