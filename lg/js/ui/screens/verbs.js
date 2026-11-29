@@ -25,7 +25,7 @@
   let lastWord = null;
   let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
   let mode = 'ending';
-  let live = null; // set by lookupTab: fetchLive(word) for the open Look up tab (null on other tabs)
+  let live = null; // set by lookupTab: the live Wiktionary fetch for the open Look up tab (null elsewhere)
   let reqToken = 0; // bumped by every new search, open or live fetch so a late answer is dropped
   const WIKI_PREFIX = 'https://pl.wiktionary.org/wiki/';
   const CACHE_MAX = 200;
@@ -66,18 +66,32 @@
     return LG.text.fold(LG.text.normalizeCell(text), 'pl');
   }
 
-  function cacheGet(word) {
-    const c = LG.storage.loadVerbCache();
-    const e = c[cacheKey(word)];
-    return e && typeof e === 'object' && typeof e.word === 'string' ? e : null;
+  // A cached entry is used only when its shape is what the result view expects; otherwise it is dropped (a miss).
+  function validEntry(e) {
+    const list = (a, n) => a === null || (Array.isArray(a) && a.length === n && a.every((x) => typeof x === 'string'));
+    return !!e && typeof e === 'object' && typeof e.word === 'string' && e.word !== ''
+      && list(e.present, 6) && list(e.past, 13) && list(e.imperative, 3)
+      && (e.alt === null || e.alt === undefined || Array.isArray(e.alt))
+      && (e.perfective === true || e.perfective === false || e.perfective === null);
   }
 
+  function cacheGet(word) {
+    const c = LG.storage.loadVerbCache();
+    const k = cacheKey(word);
+    const e = c[k];
+    if (e === undefined) return null;
+    if (validEntry(e)) return e;
+    try { delete c[k]; LG.storage.saveVerbCache(c); } catch (x) { /* ignore */ }
+    return null;
+  }
+
+  // The cap counts keys: an entry is stored under the typed key and its headword key, so up to 400 keys = about 200 verbs.
   function cachePut(word, entry) {
     try {
       const c = LG.storage.loadVerbCache();
       for (const k of [cacheKey(word), cacheKey(entry.word)]) { delete c[k]; c[k] = entry; }
       const keys = Object.keys(c);
-      for (let i = 0; i < keys.length - CACHE_MAX; i++) delete c[keys[i]];
+      for (let i = 0; i < keys.length - CACHE_MAX * 2; i++) delete c[keys[i]];
       LG.storage.saveVerbCache(c);
     } catch (e) { /* storage trouble never breaks the lookup */ }
   }
@@ -301,8 +315,8 @@
     const link = e && typeof e.url === 'string' && e.url.startsWith(WIKI_PREFIX)
       ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Wiktionary page') : null;
     if (e) {
-      meta.append(h('span', { class: 'muted small' }, 'from Wiktionary', link ? [' · ', link] : null),
-        e.reflexive ? h('span', { class: 'muted small' }, 'reflexive: się') : null);
+      meta.append(h('span', { class: 'muted small' }, 'from Wiktionary', link ? [' \u00b7 ', link] : null));
+      if (e.reflexive) meta.append(h('span', { class: 'muted small' }, 'reflexive: się'));
     }
     if (!tenses.length) {
       return LG.dom.fold(summary, [h('p', null, e ? 'The Wiktionary page has no forms for this verb.' : 'The forms are not in the local data.'), e ? null : wiktButton(v.word)], { open: true });
@@ -366,16 +380,18 @@
       clear(note);
       clear(result).append(resultBox(liveView(entry)));
     };
-    // Resolves false when the button should be re-enabled (error or stale), true after a rendered result.
+    // Resolves false after an error (the button is re-enabled); true after a rendered result or when the answer was stale.
     live = async (word) => {
       const my = ++reqToken;
       let entry = null;
       try { entry = cacheGet(word); } catch (e) { entry = null; }
       if (!entry) {
-        const res = await LG.wikt.fetchVerb(word);
+        const res = await LG.wikt.fetchVerb(word.trim().toLowerCase());
         if (my !== reqToken || !note.isConnected) return true;
         if (!res.entry) {
           const retry = () => { clear(note); live(word); };
+          const nf = msg.querySelector('.nf-line');
+          if (nf) nf.remove(); // one message only: the live note replaces the "Not found" line, the button stays
           clear(note).append(res.error === 'ratelimit'
             ? h('p', { class: 'small' }, 'Wiktionary asked us to slow down. Try again in a few seconds. ', h('button', { class: 'btn btn-small', type: 'button', onclick: retry }, 'Retry'))
             : h('p', { class: 'small' }, res.error === 'network' ? 'No connection. The local verbs still work.' : 'Wiktionary has no verb page for this word'));
@@ -384,7 +400,12 @@
         entry = res.entry;
         cachePut(word, entry);
       }
-      showLive(entry, word);
+      try {
+        showLive(entry, word);
+      } catch (e) {
+        clear(note).append(h('p', { class: 'small' }, 'Something went wrong. Try again.'));
+        return false;
+      }
       return true;
     };
     const find = () => {
@@ -396,7 +417,7 @@
       if (!text) { clear(msg).append(h('p', { class: 'small' }, 'Type a verb first.')); return; }
       const hits = LG.verbs.find(index, text);
       if (!hits.length) {
-        clear(msg).append(h('p', { class: 'small' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '\u2026' : text) + '". Check the spelling.'), h('div', null, wiktButton(text)));
+        clear(msg).append(h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '\u2026' : text) + '". Check the spelling.'), h('div', null, wiktButton(text)));
         return;
       }
       const typed = LG.text.lower(LG.text.normalizeCell(text), 'pl');
