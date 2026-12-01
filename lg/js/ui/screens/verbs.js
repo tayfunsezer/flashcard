@@ -392,7 +392,7 @@
     const mixed = tense === 'present' && new Set(list.filter((v) => v.forms.present).map((v) => v.perfective)).size > 1;
     const out = [h('div', { class: 'vscroll' }, h('table', { class: 'vtable' },
       h('thead', null, h('tr', null, h('th', null, ''), list.map((v) => h('th', { lang: 'pl' }, v.word,
-        mixed && v.forms.present ? [h('br'), h('span', { class: 'muted small' }, LG.conj.tenseLabel(v.perfective))] : null)))),
+        mixed && v.forms.present ? [h('br'), h('span', { class: 'muted small' }, LG.vcompare.presentLabel(v))] : null)))),
       h('tbody', null, who.map((w, i) => h('tr', null, h('td', { class: 'muted' }, w),
         cols.map((c) => h('td', { lang: 'pl' }, c[i] === null ? '—' : h('span', { class: 'vstem' }, c[i]))))))))];
     if (tense === 'past') out.push(h('p', { class: 'muted small' }, 'In the plural, "masculine" means a group with at least one man; "feminine" is every other group.'));
@@ -527,6 +527,7 @@
       }
     };
     const setShown = (list) => {
+      if (shown.length < 2 && list.length >= 2) compareTense = null; // a new compare set starts on its first tense
       shown = list;
       lastWords = list.map((v) => v.word).filter((w) => LG.verbs.entry(index, w));
       clear(msg);
@@ -540,6 +541,7 @@
       if (r.status === 'added') { setShown(r.list); return; }
       clear(note);
       clear(msg).append(h('p', { class: 'small' }, r.status === 'duplicate' ? view.word + ' is already shown.' : 'Five verbs are shown. Remove one to add another.'));
+      msg.scrollIntoView({ block: 'nearest' }); // the click may have come from a fold far down the page
     };
     const open = (word, add) => {
       reqToken++;

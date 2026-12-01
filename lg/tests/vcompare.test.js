@@ -23,6 +23,23 @@
     T.eq(V.MAX, 5);
   });
 
+  T.test('vcompare add: a duplicate in a full list is a duplicate, not full', () => {
+    const five = ['a', 'b', 'c', 'd', 'e'].map((w) => view(w, false));
+    T.eq(V.add(five, view('c', false)).status, 'duplicate');
+  });
+
+  T.test('vcompare presentLabel: short label per aspect, unknown aspect is Present / Future', () => {
+    T.eq(V.presentLabel(pisac), 'Present');
+    T.eq(V.presentLabel(napisac), 'Future');
+    T.eq(V.presentLabel(view('y', null)), 'Present / Future');
+  });
+
+  T.test('vcompare tenseOptions: verbs of unknown aspect give the short Present / Future label', () => {
+    T.eq(V.tenseOptions([view('y', null)])[0].label, 'Present / Future');
+    T.eq(V.tenseOptions([view('y', null), view('z', null)])[0].label, 'Present / Future');
+    T.eq(V.tenseOptions([view('y', null), pisac])[0].label, 'Present / Future');
+  });
+
   T.test('vcompare remove: drops by word, keeps order', () => {
     const list = [pisac, napisac, bare];
     T.eq(V.remove(list, 'napisać').map((v) => v.word), ['pisać', 'x']);

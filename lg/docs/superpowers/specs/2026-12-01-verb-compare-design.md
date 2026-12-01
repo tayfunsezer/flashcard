@@ -88,3 +88,7 @@ Deviations and calls:
 - A verb without the chosen tense shows "No forms of this tense for this verb." in the rule block instead of the pattern text.
 - The compare box has no per-verb "Look it up on Wiktionary" button; a verb with no forms shows a note and can be removed.
 - Adding a live Wiktionary verb next to others uses the same code path as a local one; it was not tried against the real site.
+- The chip strip appears only with two or more verbs, so the single-verb screen stays exactly as it was. The last verb is therefore replaced with Find, not removed with a chip (this narrows "removing the last one clears the result" in the design to the cases that can occur).
+- A new compare set (going from one verb to two or more) starts on its first tense; the tense is kept while verbs are added or removed inside a set.
+- A refusal message ("already shown", "five verbs") is scrolled into view, because the click can come from a fold far down the page.
+- Verbs of unknown aspect label the present "Present / Future" (short), in the tense switch and in the column header when aspects are mixed.

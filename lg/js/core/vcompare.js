@@ -11,6 +11,11 @@
     return { list: list.concat([view]), status: 'added' };
   }
 
+  // The label of a verb's present: Future for perfective verbs, Present for imperfective, both when the aspect is unknown.
+  function presentLabel(view) {
+    return view.perfective === true ? 'Future' : view.perfective === false ? 'Present' : 'Present / Future';
+  }
+
   function remove(list, word) {
     return list.filter((v) => v.word !== word);
   }
@@ -21,7 +26,7 @@
     const withPresent = list.filter((v) => v.forms && v.forms.present);
     if (withPresent.length) {
       const same = withPresent.every((v) => v.perfective === withPresent[0].perfective);
-      out.push({ id: 'present', label: same ? LG.conj.tenseLabel(withPresent[0].perfective) : 'Present / Future' });
+      out.push({ id: 'present', label: same ? presentLabel(withPresent[0]) : 'Present / Future' });
     }
     if (list.some((v) => v.forms && v.forms.past)) out.push({ id: 'past', label: 'Past' });
     if (list.some((v) => v.forms && v.forms.imperative)) out.push({ id: 'imperative', label: 'Imperative' });
@@ -40,5 +45,5 @@
     return forms.slice();
   }
 
-  LG.vcompare = { MAX, add, remove, tenseOptions, who, cells };
+  LG.vcompare = { MAX, add, presentLabel, remove, tenseOptions, who, cells };
 })(globalThis.LG = globalThis.LG || {});
