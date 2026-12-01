@@ -415,7 +415,7 @@
           clear(note).append(res.error === 'ratelimit'
             ? h('p', { class: 'small' }, 'Wiktionary asked us to slow down. Try again in a few seconds. ', h('button', { class: 'btn btn-small', type: 'button', onclick: retry }, 'Retry'))
             : h('p', { class: 'small' }, res.error === 'network' ? 'No connection. The local verbs still work.'
-              : 'Wiktionary has no verb page for this word. Wiktionary needs the Polish letters, for example iść.'));
+              : 'Wiktionary has no conjugation table for this word (no page, or a page without one). Wiktionary needs the Polish letters, for example iść.'));
           return false;
         }
         entry = res.entry;
