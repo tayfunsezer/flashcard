@@ -25,6 +25,7 @@
   let lastWords = []; // local headwords of the shown verbs (restored when the Look up tab is drawn again)
   let shown = []; // the verb views shown in Look up: one = the single-verb result, 2 to 5 = compare
   let compareTense = null; // the tense shared by all shown verbs when 2+ are shown
+  let cmpMode = null; // practice mode chosen while comparing (null = not chosen yet: whole forms)
   let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
   let mode = 'ending';
   let live = null; // set by lookupTab: the live Wiktionary fetch for the open Look up tab (null elsewhere)
@@ -398,9 +399,78 @@
     return out;
   }
 
-  // Rule, About and Your turn for several verbs (filled in by the next step).
+  // The slots of one verb for a tense, aligned with LG.vcompare.who(tense); [] when the verb has no such tense.
+  function slotsFlat(v, tense) {
+    if (!v.forms || !v.forms[tense]) return [];
+    const rows = rowsFor(v, tense);
+    return tense === 'past' ? rows.flatMap((r) => [r.cells[0], r.cells[1]]) : rows.map((r) => r.cells[0]);
+  }
+
+  // "Your turn" for several verbs: one input per verb per form, one Check.
+  function practiceCompare(list, tense) {
+    const who = LG.vcompare.who(tense);
+    const cols = list.map((v) => slotsFlat(v, tense));
+    const all = cols.flat();
+    const splittable = all.some((s) => !s.whole);
+    const changed = all.some((s) => s.changed);
+    const options = Object.keys(MODES).filter((m) => m === 'whole' || (splittable && (m !== 'change' || changed)));
+    const current = options.includes(cmpMode) ? cmpMode : 'whole';
+    const host = h('div', { class: 'stack' });
+    const inputs = [];
+    const status = h('p', { class: 'small', role: 'status' }, '');
+    const note = current === 'whole' ? 'Type the whole form.'
+      : current === 'change' ? 'The base is shown up to the letters that change. Type the changed letters and the ending.'
+        : 'The base is shown. Type only the ending.';
+    const cellNode = (s) => {
+      if (!s) return '—';
+      const pr = LG.conj.promptFor(s, s.whole ? 'whole' : current);
+      const input = h('input', { type: 'text', lang: 'pl', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+        style: 'width:7.5rem;min-width:0', 'aria-label': 'Form', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } } });
+      const answer = h('span', { class: 'muted small' }, '');
+      inputs.push({ input, answer, expected: pr.expected });
+      return [pr.shown ? h('span', { class: 'vstem' }, pr.shown) : null, input, ' ', answer];
+    };
+    function check() {
+      const n = { correct: 0, almost: 0, wrong: 0 };
+      for (const it of inputs) {
+        it.input.classList.remove('fb-ok', 'fb-almost', 'fb-bad');
+        it.answer.textContent = '';
+        if (!it.input.value.trim()) continue;
+        const r = LG.conj.grade(it.input.value, it.expected);
+        n[r]++;
+        it.input.classList.add(FB[r]);
+        if (r !== 'correct') it.answer.textContent = it.expected;
+      }
+      status.textContent = n.correct + ' correct, ' + n.almost + ' almost (missing a Polish letter), ' + n.wrong + ' wrong';
+    }
+    const select = h('select', { 'aria-label': 'What to type', onchange: (e) => { cmpMode = e.target.value; clear(host).append(...practiceCompare(list, tense)); } },
+      options.map((m) => h('option', { value: m, selected: m === current }, MODES[m])));
+    host.append(
+      h('div', { class: 'btn-row' }, select),
+      h('p', { class: 'muted small' }, note, all.some((s) => s.exception) && current !== 'whole' ? ' The exception is typed whole.' : ''),
+      h('div', { class: 'vscroll' }, h('table', { class: 'vtable' },
+        h('thead', null, h('tr', null, h('th', null, ''), list.map((v) => h('th', { lang: 'pl' }, v.word)))),
+        h('tbody', null, who.map((w, i) => h('tr', null, h('td', { class: 'muted' }, w), cols.map((c) => h('td', { lang: 'pl' }, cellNode(c[i]))))))
+      )),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: check }, 'Check'), status));
+    return [host];
+  }
+
+  // Rule, About and Your turn for several verbs.
   function compareExtras(list, tense) {
-    return [];
+    const rule = h('div', { class: 'stack' }, list.map((v) => h('div', { class: 'stack' },
+      h('strong', { lang: 'pl' }, v.word),
+      ...(v.forms && v.forms[tense] ? ruleBody(v, tense) : [h('p', { class: 'muted small', style: 'margin:0' }, 'No forms of this tense for this verb.')]))));
+    const abouts = list.map((v) => {
+      const about = aboutBody(v);
+      const f = LG.dom.fold('About ' + v.word + ': pattern and similar verbs', about.nodes || about);
+      if (about.fill) {
+        let filled = false;
+        f.addEventListener('toggle', () => { if (f.open && !filled) { filled = true; about.fill(); } });
+      }
+      return f;
+    });
+    return [LG.dom.fold('The rule', rule), ...abouts, LG.dom.fold('Your turn', practiceCompare(list, tense))];
   }
 
   function compareBox(list) {
