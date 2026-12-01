@@ -22,11 +22,13 @@
   // Module state: the loaded index, the open tab, the last verb and the practice mode survive app.refresh().
   let index = null;
   let tab = 'lookup';
-  let lastWord = null;
+  let lastWords = []; // local headwords of the shown verbs (restored when the Look up tab is drawn again)
+  let shown = []; // the verb views shown in Look up: one = the single-verb result, 2 to 5 = compare
+  let compareTense = null; // the tense shared by all shown verbs when 2+ are shown
   let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
   let mode = 'ending';
   let live = null; // set by lookupTab: the live Wiktionary fetch for the open Look up tab (null elsewhere)
-  let openWord = null; // set by lookupTab: opens a local headword in the Look up tab (similar-verb links)
+  let openWord = null; // set by lookupTab: openWord(word, add) shows a local headword in Look up, next to the others when add
   let reqToken = 0; // bumped by every new search, open or live fetch so a late answer is dropped
   const WIKI_PREFIX = 'https://pl.wiktionary.org/wiki/';
   const CACHE_MAX = 200;
@@ -266,7 +268,7 @@
         const links = [];
         others.forEach((w, i) => {
           if (i) links.push(', ');
-          links.push(h('button', { class: 'btn btn-link btn-small', type: 'button', lang: 'pl', onclick: () => { if (openWord) openWord(w); } }, w));
+          links.push(h('button', { class: 'btn btn-link btn-small', type: 'button', lang: 'pl', onclick: () => { if (openWord) openWord(w, shown.length >= 2); } }, w));
         });
         clear(sims).append(...(others.length
           ? ['Verbs that follow the same pattern: ', ...links, '.']
@@ -322,13 +324,11 @@
     return [host];
   }
 
-  function resultBox(v) {
-    const tenses = tensesOf(v);
-    let tense = tenses.length ? tenses[0].id : null;
+  // Aspect, partner and Wiktionary notes of one verb (the badge first).
+  function metaOf(v) {
     const meta = h('div', { class: 'btn-row' }, badge(v.tier),
       h('span', { class: 'pill' }, v.asp ? (v.asp.aspect === 'pf' ? 'pf.' : 'impf.') : 'aspect not known'),
       v.asp && v.asp.partner ? h('span', { class: 'muted small' }, 'aspect partner: ', h('span', { lang: 'pl' }, v.asp.partner)) : null);
-    const summary = h('div', { class: 'stack', style: 'min-width:0' }, bigVerb(v), meta);
     const e = v.live;
     const link = e && typeof e.url === 'string' && e.url.startsWith(WIKI_PREFIX)
       ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Wiktionary page') : null;
@@ -336,6 +336,14 @@
       meta.append(h('span', { class: 'muted small' }, 'from Wiktionary', link ? [' \u00b7 ', link] : null));
       if (e.reflexive) meta.append(h('span', { class: 'muted small' }, 'reflexive: się'));
     }
+    return meta;
+  }
+
+  function resultBox(v) {
+    const tenses = tensesOf(v);
+    let tense = tenses.length ? tenses[0].id : null;
+    const summary = h('div', { class: 'stack', style: 'min-width:0' }, bigVerb(v), metaOf(v));
+    const e = v.live;
     if (!tenses.length) {
       return LG.dom.fold(summary, [h('p', null, e ? 'The Wiktionary page has no forms for this verb.' : 'The forms are not in the local data.'), e ? null : wiktButton(v.word)], { open: true });
     }
@@ -367,12 +375,54 @@
     return LG.dom.fold(summary, body, { open: true });
   }
 
-  function wiktButton(word, label, quiet) {
+  // ---- Several verbs at once (2 to 5 shown) -------------------------------------------------------------
+
+  // One verb's heading in the compare box: the verb, its badge, aspect and Wiktionary notes.
+  function viewHeader(v) {
+    return h('div', { class: 'stack vhead', style: 'min-width:0' },
+      h('div', { class: 'vbig sm', lang: 'pl' }, v.word), metaOf(v),
+      tensesOf(v).length ? null : h('p', { class: 'muted small', style: 'margin:0' }, v.live ? 'No forms on the Wiktionary page.' : 'No forms in the local data.'));
+  }
+
+  // The forms of every shown verb for one tense: persons as rows, a column per verb, plain whole forms.
+  function compareForms(list, tense) {
+    const who = LG.vcompare.who(tense);
+    const cols = list.map((v) => LG.vcompare.cells(v, tense));
+    const mixed = tense === 'present' && new Set(list.filter((v) => v.forms.present).map((v) => v.perfective)).size > 1;
+    const out = [h('div', { class: 'vscroll' }, h('table', { class: 'vtable' },
+      h('thead', null, h('tr', null, h('th', null, ''), list.map((v) => h('th', { lang: 'pl' }, v.word,
+        mixed && v.forms.present ? [h('br'), h('span', { class: 'muted small' }, LG.conj.tenseLabel(v.perfective))] : null)))),
+      h('tbody', null, who.map((w, i) => h('tr', null, h('td', { class: 'muted' }, w),
+        cols.map((c) => h('td', { lang: 'pl' }, c[i] === null ? '—' : h('span', { class: 'vstem' }, c[i]))))))))];
+    if (tense === 'past') out.push(h('p', { class: 'muted small' }, 'In the plural, "masculine" means a group with at least one man; "feminine" is every other group.'));
+    return out;
+  }
+
+  // Rule, About and Your turn for several verbs (filled in by the next step).
+  function compareExtras(list, tense) {
+    return [];
+  }
+
+  function compareBox(list) {
+    const options = LG.vcompare.tenseOptions(list);
+    if (!options.some((o) => o.id === compareTense)) compareTense = options.length ? options[0].id : null;
+    const body = h('div', { class: 'stack' });
+    const draw = () => {
+      clear(body);
+      if (!compareTense) { body.append(h('p', { class: 'muted small' }, 'No forms to show for these verbs.')); return; }
+      body.append(segmented('Tense', options, compareTense, (t) => { compareTense = t; draw(); }),
+        ...compareForms(list, compareTense), ...compareExtras(list, compareTense));
+    };
+    draw();
+    return LG.dom.fold(h('div', { class: 'vheads' }, list.map(viewHeader)), body, { open: true, className: 'vcompare' });
+  }
+
+  function wiktButton(word, label, quiet, add) {
     const text = label || 'Look it up on Wiktionary';
     const btn = h('button', { class: 'btn btn-small' + (quiet ? ' btn-link' : ''), type: 'button', onclick: () => {
       btn.disabled = true;
       btn.textContent = 'fetching\u2026';
-      Promise.resolve(live ? live(word) : null).then((ok) => { if (ok === false && btn.isConnected) { btn.disabled = false; btn.textContent = text; } });
+      Promise.resolve(live ? live(word, add) : null).then((ok) => { if (ok === false && btn.isConnected) { btn.disabled = false; btn.textContent = text; } });
     } }, text);
     return btn;
   }
@@ -382,25 +432,44 @@
       spellcheck: 'false', 'aria-label': 'Verb', class: 'link-input' });
     const msg = h('div', { class: 'stack', role: 'status' });
     const note = h('div', { class: 'stack', role: 'status' }); // live-lookup errors; apart from msg so the button that started it stays
-    const result = h('div');
+    const result = h('div', { class: 'stack' });
     reqToken++;
-    const open = (word) => {
-      reqToken++;
-      lastWord = word;
-      input.value = word;
-      clear(msg);
-      clear(note);
-      clear(result).append(resultBox(viewOf(word)));
+    const renderResult = () => {
+      clear(result);
+      if (shown.length === 1) result.append(resultBox(shown[0]));
+      else if (shown.length >= 2) {
+        result.append(h('div', { class: 'btn-row vchips' }, shown.map((v) => h('button', { class: 'btn btn-small', type: 'button', lang: 'pl',
+          'aria-label': 'Remove ' + v.word, onclick: () => { reqToken++; setShown(LG.vcompare.remove(shown, v.word)); } }, v.word + ' ×'))),
+        compareBox(shown));
+      }
     };
-    const showLive = (entry, word) => {
-      lastWord = LG.verbs.entry(index, word) ? word : null;
+    const setShown = (list) => {
+      shown = list;
+      lastWords = list.map((v) => v.word).filter((w) => LG.verbs.entry(index, w));
       clear(msg);
       clear(note);
-      clear(result).append(resultBox(liveView(entry)));
+      renderResult();
+    };
+    // Show a verb view: replace everything, or (add) put it next to the others when there is room.
+    const put = (view, add) => {
+      if (!add || !shown.length) { setShown([view]); return; }
+      const r = LG.vcompare.add(shown, view);
+      if (r.status === 'added') { setShown(r.list); return; }
+      clear(note);
+      clear(msg).append(h('p', { class: 'small' }, r.status === 'duplicate' ? view.word + ' is already shown.' : 'Five verbs are shown. Remove one to add another.'));
+    };
+    const open = (word, add) => {
+      reqToken++;
+      put(viewOf(word), add);
+      input.value = add ? '' : word;
+    };
+    const showLive = (entry, add) => {
+      put(liveView(entry), add);
+      if (add) input.value = '';
     };
     // Resolves false after an error (the button is re-enabled); true after a rendered result or when the answer was stale.
     openWord = open;
-    live = async (word) => {
+    live = async (word, add) => {
       const my = ++reqToken;
       const title = LG.wikt.title(word);
       let entry = null;
@@ -409,7 +478,7 @@
         const res = await LG.wikt.fetchVerb(title);
         if (my !== reqToken || !note.isConnected) return true;
         if (!res.entry) {
-          const retry = () => { clear(note); live(word); };
+          const retry = () => { clear(note); live(word, add); };
           const nf = msg.querySelector('.nf-line');
           if (nf) nf.remove(); // one message only: the live note replaces the "Not found" line, the button stays
           clear(note).append(res.error === 'ratelimit'
@@ -422,44 +491,47 @@
         cachePut(word, entry);
       }
       try {
-        showLive(entry, word);
+        showLive(entry, add);
       } catch (e) {
         clear(note).append(h('p', { class: 'small' }, 'Something went wrong. Try again.'));
         return false;
       }
       return true;
     };
-    const find = () => {
+    const find = (add) => {
       reqToken++;
       const text = input.value.trim();
-      clear(result);
       clear(note);
-      lastWord = null;
+      if (!add) setShown([]);
       if (!text) { clear(msg).append(h('p', { class: 'small' }, 'Type a verb first.')); return; }
       const hits = LG.verbs.find(index, text);
       if (!hits.length) {
-        clear(msg).append(h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '\u2026' : text) + '". Check the spelling.'), h('div', null, wiktButton(text)));
+        clear(msg).append(h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '". Check the spelling.'), h('div', null, wiktButton(text, null, false, add)));
         return;
       }
       const typed = LG.text.lower(LG.text.normalizeCell(text), 'pl');
       const exact = hits.find((w) => w === typed);
-      if (hits.length === 1 || exact) { open(exact || hits[0]); return; }
+      if (hits.length === 1 || exact) { open(exact || hits[0], add); return; }
       clear(msg).append(h('p', { class: 'small' }, 'More than one verb matches. Choose one:'),
-        h('div', { class: 'btn-row' }, hits.map((w) => h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => open(w) }, w))));
+        h('div', { class: 'btn-row' }, hits.map((w) => h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => open(w, add) }, w))));
     };
     const tries = TRY.filter((w) => LG.verbs.entry(index, w));
     host.append(
       h('div', { class: 'card stack' },
         h('h2', { style: 'margin:0' }, 'Type a verb'),
-        h('form', { class: 'link-row', onsubmit: (e) => { e.preventDefault(); find(); } },
-          input, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Find')),
+        h('form', { class: 'link-row', onsubmit: (e) => { e.preventDefault(); find(false); } },
+          input, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Find'),
+          h('button', { class: 'btn', type: 'button', onclick: () => find(true) }, 'Add')),
         tries.length ? h('div', { class: 'btn-row' }, h('span', { class: 'muted small' }, 'Try:'),
           tries.map((w) => h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => open(w) }, w))) : null,
-        h('p', { class: 'muted small' }, 'Accents are optional: "pisac" finds "pisać".'),
+        h('p', { class: 'muted small' }, 'Accents are optional: "pisac" finds "pisać". Add puts a verb next to the others (up to five).'),
         msg, note),
       result);
-    if (lastWord && LG.verbs.entry(index, lastWord)) open(lastWord);
-    else input.focus();
+    const keep = lastWords.filter((w) => LG.verbs.entry(index, w));
+    if (keep.length) {
+      setShown(keep.map(viewOf));
+      if (keep.length === 1) input.value = keep[0];
+    } else input.focus();
   }
 
   function drawTab(host) {
@@ -479,7 +551,7 @@
     turkish,
     openVerb(word) {
       tab = 'lookup';
-      lastWord = word;
+      lastWords = [word];
       if (redraw) redraw();
     },
     render(root) {
