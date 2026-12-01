@@ -456,11 +456,11 @@
     return [host];
   }
 
-  // Rule, About and Your turn for several verbs.
-  function compareExtras(list, tense) {
-    const rule = h('div', { class: 'stack' }, list.map((v) => h('div', { class: 'stack' },
-      h('strong', { lang: 'pl' }, v.word),
-      ...(v.forms && v.forms[tense] ? ruleBody(v, tense) : [h('p', { class: 'muted small', style: 'margin:0' }, 'No forms of this tense for this verb.')]))));
+  // Rule, About and Your turn for several verbs: the folds are built once (so they stay open when the tense changes),
+  // fill(tense) redraws what depends on the tense.
+  function compareExtras(list) {
+    const ruleHost = h('div', { class: 'stack' });
+    const practiceHost = h('div');
     const abouts = list.map((v) => {
       const about = aboutBody(v);
       const f = LG.dom.fold('About ' + v.word + ': pattern and similar verbs', about.nodes || about);
@@ -470,20 +470,33 @@
       }
       return f;
     });
-    return [LG.dom.fold('The rule', rule), ...abouts, LG.dom.fold('Your turn', practiceCompare(list, tense))];
+    const fill = (tense) => {
+      clear(ruleHost).append(...list.map((v) => h('div', { class: 'stack' },
+        h('strong', { lang: 'pl' }, v.word),
+        ...(v.forms && v.forms[tense] ? ruleBody(v, tense) : [h('p', { class: 'muted small', style: 'margin:0' }, 'No forms of this tense for this verb.')]))));
+      clear(practiceHost).append(...practiceCompare(list, tense));
+    };
+    return { nodes: [LG.dom.fold('The rule', ruleHost), ...abouts, LG.dom.fold('Your turn', practiceHost)], fill };
   }
 
   function compareBox(list) {
     const options = LG.vcompare.tenseOptions(list);
     if (!options.some((o) => o.id === compareTense)) compareTense = options.length ? options[0].id : null;
     const body = h('div', { class: 'stack' });
-    const draw = () => {
-      clear(body);
-      if (!compareTense) { body.append(h('p', { class: 'muted small' }, 'No forms to show for these verbs.')); return; }
-      body.append(segmented('Tense', options, compareTense, (t) => { compareTense = t; draw(); }),
-        ...compareForms(list, compareTense), ...compareExtras(list, compareTense));
-    };
-    draw();
+    if (!compareTense) {
+      body.append(h('p', { class: 'muted small' }, 'No forms to show for these verbs.'));
+    } else {
+      const switchHost = h('div');
+      const formsHost = h('div', { class: 'stack' });
+      const extras = compareExtras(list);
+      const draw = () => {
+        clear(switchHost).append(segmented('Tense', options, compareTense, (t) => { compareTense = t; draw(); }));
+        clear(formsHost).append(...compareForms(list, compareTense));
+        extras.fill(compareTense);
+      };
+      draw();
+      body.append(switchHost, formsHost, ...extras.nodes);
+    }
     return LG.dom.fold(h('div', { class: 'vheads' }, list.map(viewHeader)), body, { open: true, className: 'vcompare' });
   }
 
