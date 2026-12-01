@@ -77,3 +77,14 @@ Node suite green and extended; browser check in light and dark and at about 500 
 ## Docs to update
 
 `lg/README.md` (Verb forms section), `lg/CLAUDE.md` (layout line, test count), this spec gets a "Built" section when done.
+
+## Built
+
+Built 2026-12-01 on `feat/verb-compare` following `docs/superpowers/plans/2026-12-01-verb-compare.md`: `LG.vcompare` (core, 5 tests) and the compare box in `js/ui/screens/verbs.js`. Checked in the browser (dark and light, about 500 px wide, five verbs, present/past/imperative, Check, mode change, similar-verb add, duplicate and sixth-verb messages, a verb with no present).
+
+Deviations and calls:
+
+- The compare practice has its own mode (`cmpMode`, default whole) that stays chosen across compare sets until the page reloads; the single-verb mode is separate.
+- A verb without the chosen tense shows "No forms of this tense for this verb." in the rule block instead of the pattern text.
+- The compare box has no per-verb "Look it up on Wiktionary" button; a verb with no forms shows a note and can be removed.
+- Adding a live Wiktionary verb next to others uses the same code path as a local one; it was not tried against the real site.
