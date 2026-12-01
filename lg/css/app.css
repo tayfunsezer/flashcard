@@ -230,6 +230,7 @@ input.link-input { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border
 .again-tag { margin: -8px 0 12px; }
 .cloze .clue { font-size: 1.0625rem; margin-bottom: 8px; }
 .cloze .sentence { margin: 0; }
+.cloze-giveup { margin-left: auto; }
 .blank {
   display: inline-block; min-width: 3ch; height: 1.15em; vertical-align: -0.15em;
   border-bottom: 2px solid var(--accent); background: var(--surface-2); border-radius: 3px 3px 0 0;

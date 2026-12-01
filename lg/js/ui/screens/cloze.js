@@ -353,7 +353,7 @@
           h('div', { class: 'btn-row' },
             h('button', { class: 'btn btn-primary enter-target', type: 'button', onclick: () => submit() }, 'Submit'),
             hintBtn,
-            h('button', { class: 'btn btn-link', type: 'button', onclick: () => submit(true) }, 'Show answer')),
+            h('button', { class: 'btn btn-link cloze-giveup', type: 'button', onclick: () => submit(true) }, 'Show answer')),
           wholeMulti ? h('p', { class: 'muted small multi-note' }, 'Type the whole expression'
             + (optionalParts ? ' (words in brackets are optional)' : '') + '; commas and symbols like & can be left out')
             : multi ? h('p', { class: 'muted small multi-note' }, 'Type all ' + blanks.length + ' missing words in order; commas and symbols like & can be left out') : null,
