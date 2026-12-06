@@ -505,6 +505,7 @@ input.gap-input.fb-bad { border-bottom-color: var(--bad); background: color-mix(
 .fold[open] > summary::after { content: "\2212"; }
 .fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .fold-body { padding: 2px 12px 12px; min-width: 0; }
+.fold-state { font-weight: 400; margin-left: 8px; }
 
 .vstem { color: var(--text); font-weight: 500; }
 .vend { color: var(--accent); font-weight: 600; }

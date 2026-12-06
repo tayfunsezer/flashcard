@@ -8,7 +8,7 @@
   };
   const SUGGEST = { cloze: 'No items in this set', mc: 'No items in this set', match: 'No items in this set', flashcards: 'No items in this set' };
   // Session-only choices on this screen.
-  const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false, focus: false, retry: 'gaps' };
+  const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false, focus: false, retry: 'gaps', clozeOpen: false };
 
   // Missed-words Cloze rounds: whole-expression, not Study. ui.focus is session-only.
   function focusAvailable() { return LG.app.state.settings.ask === 'whole' && ui.mode !== 'study'; }
@@ -243,7 +243,8 @@
 
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
-          h('div', { class: 'row' }, askToggle(), focusAvailable() ? retryToggle(render) : null, focusAvailable() ? focusToggle(focusN, render) : null, directionToggle())),
+          h('div', { class: 'row' }, askToggle(), directionToggle())),
+        focusAvailable() ? clozeOptions(focusN, render) : null,
         h('fieldset', { class: 'mode-fieldset' },
           h('legend', { class: 'small' }, 'Mode'),
           h('div', { class: 'row' },
@@ -296,6 +297,16 @@
     return h('div', { class: 'ask-toggle row' }, h('span', { class: 'small muted' }, 'Ask for:'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Ask for (Cloze and Multiple Choice)' },
         btn('word', 'One word'), btn('whole', 'Whole expression')));
+  }
+
+  // One fold for the two Cloze controls; its closed line always shows the current choices. Open state is session-only.
+  function clozeOptions(n, render) {
+    const on = ui.focus && n > 0;
+    const state = 'Retry as ' + (ui.retry === 'gaps' ? 'missed words' : 'full sentence') + (on ? ' \u00b7 Missed words only (' + n + ')' : '');
+    const box = LG.dom.fold(h('span', null, 'Cloze options', h('span', { class: 'small muted fold-state' }, state)),
+      h('div', { class: 'row' }, retryToggle(render), focusToggle(n, render)), { open: ui.clozeOpen, className: 'cloze-options' });
+    box.addEventListener('toggle', () => { ui.clozeOpen = box.open; });
+    return box;
   }
 
   function retryToggle(render) {
