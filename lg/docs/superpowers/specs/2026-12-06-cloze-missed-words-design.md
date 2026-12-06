@@ -1,9 +1,13 @@
 # Cloze: practise only the words you missed (design)
 
-Date: 2026-12-06. Status: awaiting approval. Size: a project (core + Home + Cloze + Summary + tests).
+Date: 2026-12-06. Status: implemented (approved by the user 2026-12-06). Size: a project (core + Home + Cloze + Summary + tests).
 
 ## Intent and why
 In Cloze "whole expression" mode (`settings.ask === 'whole'`) the learner types the full sentence. On fixed expressions they keep failing the same few words, and retyping the entire sentence for one slip is overwhelming. They want a way to drill only the failed words, **still inside the full sentence**: words already right are shown filled in, only the failed words are blank, each as its own input in the gap.
+
+The user's original request, verbatim:
+
+> In cloze mode I need such a mode that when I work on a full sentence mode, sometimes I keep making mistakes on a fixed expresions. I need a setup that would then allow me to work only on those failed words of mine. But I need it to be configurable at any flexible time like in the bginng of cloze mode and maybe right after when I finish cloze mode.  it is quote overwhelming to wite full sentences for one mistake. And I still want this to be done on full sentece mode/ Inthe uI you can for example fill out the part of the sentence i made correct already and expect me to fill the mistaken parts.
 
 ## Goals
 - Remember which words were wrong in each sentence (from whole-expression answers), until the user loads new words.
@@ -38,6 +42,8 @@ In Cloze "whole expression" mode (`settings.ask === 'whole'`) the learner types 
 **Home.** In the Play card, when `ask === 'whole'`: a toggle "Missed words only (N sentences)" shown if N > 0 (N = sentences with `weak` among the current pool). `ui.focus`, default off, not saved. Applies to Cloze only; Cloze tile's id list becomes `weakIds(pool)` when on. Disabled with a reason when 0.
 
 **Cloze screen.** New `focus` mode param (practice-only, like `picked`: `track.practice` true). Sentence rendered as text runs; for each blank token an inline `<input>` sized to the word length; correct words plain. Enter/Tab/auto-advance moves to the next gap; special-letter buttons and Hint act on the focused gap; Submit checks every gap (`checkAnswer`), marks each gap correct/almost/wrong, shows the answer under wrong gaps. Words typed right are removed from `weak` (`clearWeak`); wrong ones stay. Sentence result for the round tally = wrong if any gap wrong, almost if any almost, else correct. Missed sentences return at the end of the round, as in other modes.
+
+**Implemented differently from the first draft:** Show answer in a focus round marks all gaps wrong; an 'almost' sentence does not return later in the same round (LG.round semantics) and stays in `weak`.
 
 **Summary.** After a whole-mode Cloze round (normal or focus), if any sentence has `weak` words: button "Practise missed words (N)" -> `go('cloze', { ids, mode: 'focus' })`.
 
