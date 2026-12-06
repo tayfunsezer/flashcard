@@ -40,7 +40,7 @@
   // Study mode keeps the LG.study queue (which already re-queues misses); every answer counts there, as before.
   function roundTracker(mode, ids) {
     const study = mode === 'study';
-    const practice = mode === 'picked';
+    const practice = mode === 'picked' || mode === 'focus';
     let r = LG.round.create(study ? [] : ids);
     const studyFirst = new Map();
     const kept = new Map();
@@ -222,6 +222,11 @@
     gameHeader, sentence, roundTracker, againTag, starButton, answerWord, navRow, remapMap, remapRound,
     render(root, params) {
       const app = LG.app;
+      if (params.mode === 'focus') {
+        if (LG.screens.clozefocus) return LG.screens.clozefocus.render(root, params);
+        app.banner('Focus rounds are not available yet.', 'info');
+        return app.go('home');
+      }
       const lang = app.ctx.langTarget;
       const mode = params.mode || 'review';
       const ids = (params.ids || []).filter((id) => app.ctx.itemsById.has(id));
@@ -386,6 +391,7 @@
           }
           // Repeats blank the same word: rotation moves on once the word has left the round.
           if (track.record(id, result) && !whole && !track.practice) st = LG.play.advanceRotation(st, id);
+          if (whole && !giveUp && result !== 'correct' && !track.practice) st = LG.play.addWeak(st, id, LG.answer.missedWords(input.value, expected, lang));
           if (!track.practice) app.setState(st);
           feedback(result, xp, giveUp ? '' : input.value.trim());
         }
