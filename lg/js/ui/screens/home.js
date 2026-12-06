@@ -8,7 +8,7 @@
   };
   const SUGGEST = { cloze: 'No items in this set', mc: 'No items in this set', match: 'No items in this set', flashcards: 'No items in this set' };
   // Session-only choices on this screen.
-  const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false, focus: false };
+  const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false, focus: false, retry: 'gaps' };
 
   // Missed-words Cloze rounds: whole-expression, not Study. ui.focus is session-only.
   function focusAvailable() { return LG.app.state.settings.ask === 'whole' && ui.mode !== 'study'; }
@@ -81,7 +81,9 @@
     const { ids } = availability(game, filteredItems());
     // No cap: every usable id, due words included first, in a fresh random order each Start.
     const round = ui.mode === 'revenge' || ui.mode === 'marked' ? ids : LG.schedule.buildReviewRound(ids, app.state.progress, Date.now(), Infinity);
-    app.go(game, { ids: LG.play.startRound(round), mode: ui.mode });
+    const params = { ids: LG.play.startRound(round), mode: ui.mode };
+    if (game === 'cloze') params.retry = ui.retry;
+    app.go(game, params);
   }
 
   function markedCount() {
@@ -241,7 +243,7 @@
 
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
-          h('div', { class: 'row' }, askToggle(), focusAvailable() ? focusToggle(focusN, render) : null, directionToggle())),
+          h('div', { class: 'row' }, askToggle(), focusAvailable() ? retryToggle(render) : null, focusAvailable() ? focusToggle(focusN, render) : null, directionToggle())),
         h('fieldset', { class: 'mode-fieldset' },
           h('legend', { class: 'small' }, 'Mode'),
           h('div', { class: 'row' },
@@ -294,6 +296,14 @@
     return h('div', { class: 'ask-toggle row' }, h('span', { class: 'small muted' }, 'Ask for:'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Ask for (Cloze and Multiple Choice)' },
         btn('word', 'One word'), btn('whole', 'Whole expression')));
+  }
+
+  function retryToggle(render) {
+    const btn = (value, label) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(ui.retry === value),
+      onclick: () => { ui.retry = value; render(); } }, label);
+    return h('div', { class: 'ask-toggle row retry-toggle' }, h('span', { class: 'small muted' }, 'Retry misses as:'),
+      h('div', { class: 'segmented', role: 'group', 'aria-label': 'Retry misses as (Cloze)' },
+        btn('gaps', 'Missed words'), btn('whole', 'Full sentence')));
   }
 
   function focusToggle(n, render) {
