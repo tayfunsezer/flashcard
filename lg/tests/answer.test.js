@@ -83,3 +83,29 @@
     T.eq(r.missing, ['kot']);
   });
 })();
+
+(function () {
+  const mw = (i, e) => LG.answer.missedWords(i, e, 'pl');
+  T.test('missedWords: nothing missed when the sentence is right', () => {
+    T.eq(mw('Nie przeszkadza mi', 'Nie przeszkadza mi'), []);
+  });
+  T.test('missedWords: a wrong word is reported on the expected side', () => {
+    T.eq(mw('Nie przeszkada mi', 'Nie przeszkadza mi'), ['przeszkadza']);
+  });
+  T.test('missedWords: a left-out word counts', () => {
+    T.eq(mw('Nie mi', 'Nie przeszkadza mi'), ['przeszkadza']);
+  });
+  T.test('missedWords: an accent slip counts', () => {
+    T.eq(mw('zolw', 'żółw'), ['żółw']);
+  });
+  T.test('missedWords: empty input misses everything, optional words included', () => {
+    T.eq(mw('', 'a b'), ['a', 'b']);
+    T.eq(mw('bac sie', 'bać się (czegoś)'), ['bać', 'się']);
+  });
+  T.test('missedWords: duplicates are listed once', () => {
+    T.eq(mw('x ma y', 'ala ma ala'), ['ala']);
+  });
+  T.test('diffWords also returns bad', () => {
+    T.eq(LG.answer.diffWords('Nie mi', 'Nie przeszkadza mi', 'pl').bad, ['przeszkadza']);
+  });
+})();

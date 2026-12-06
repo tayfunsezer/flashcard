@@ -51,11 +51,13 @@
     }
     const typed = [];
     const missing = [];
+    const bad = [];
     let i = n;
     let j = m;
     while (i > 0 || j > 0) {
       if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + sub(i - 1, j - 1)) {
         const c = sub(i - 1, j - 1);
+        if (c > 0) bad.push(b[j - 1].text);
         typed.push({ text: a[i - 1].text, status: c === 0 ? 'ok' : c === 0.5 ? 'almost' : 'wrong' });
         i--; j--;
       } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) {
@@ -63,10 +65,11 @@
         i--;
       } else {
         missing.push(b[j - 1].text);
+        bad.push(b[j - 1].text);
         j--;
       }
     }
-    return { cost: D[n][m], typed: typed.reverse(), missing: missing.reverse() };
+    return { cost: D[n][m], typed: typed.reverse(), missing: missing.reverse(), bad: bad.reverse() };
   }
 
   function diffWords(input, expected, lang) {
@@ -78,8 +81,18 @@
       const alt = align(a, bare, lang);
       if (alt.cost < best.cost) best = alt;
     }
-    return { typed: best.typed, missing: best.missing };
+    return { typed: best.typed, missing: best.missing, bad: best.bad };
   }
 
-  LG.answer = { checkAnswer, checkWhole, diffWords };
+  // Expected-side words (lowercased, sentence order, each once) that were wrong, accent-only or left out.
+  function missedWords(input, expected, lang) {
+    const out = [];
+    for (const w of diffWords(input, expected, lang).bad) {
+      const k = LG.text.lower(w, lang);
+      if (!out.includes(k)) out.push(k);
+    }
+    return out;
+  }
+
+  LG.answer = { checkAnswer, checkWhole, diffWords, missedWords };
 })(globalThis.LG = globalThis.LG || {});
