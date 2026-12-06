@@ -8,7 +8,14 @@
   };
   const SUGGEST = { cloze: 'No items in this set', mc: 'No items in this set', match: 'No items in this set', flashcards: 'No items in this set' };
   // Session-only choices on this screen.
-  const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false };
+  const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false, focus: false };
+
+  // Missed-words Cloze rounds: whole-expression, not Study. ui.focus is session-only.
+  function focusAvailable() { return LG.app.state.settings.ask === 'whole' && ui.mode !== 'study'; }
+  function focusIds(pool) {
+    const app = LG.app;
+    return LG.play.weakIds(LG.play.eligibleIds(pool, 'cloze', app.ctx.langTarget, app.ctx.mcIds), app.state.progress);
+  }
 
   function studyItems() {
     const items = LG.app.ctx.items;
@@ -65,6 +72,11 @@
       const set = LG.study.createStudySet({ by: ui.by, value: ui.value, game }, ids, Math.random);
       app.setState(Object.assign({}, app.state, { studySet: set }));
       return app.go(game, { ids: set.queue.slice(), mode: 'study' });
+    }
+    if (game === 'cloze' && focusAvailable() && ui.focus) {
+      const weak = focusIds(filteredItems());
+      if (!weak.length) { ui.focus = false; return msgBox.append('No missed words yet.'); }
+      return app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' });
     }
     const { ids } = availability(game, filteredItems());
     // No cap: every usable id, due words included first, in a fresh random order each Start.
@@ -161,6 +173,9 @@
       if (ui.mode === 'study' && !list.some(([v]) => v === ui.value)) ui.value = list.length ? list[0][0] : '';
       const msgBox = h('p', { class: 'error-text', role: 'status' });
       const pool = ui.mode === 'study' ? studyItems() : filteredItems();
+      const focusN = focusAvailable() ? focusIds(pool).length : 0;
+      if (focusAvailable() && focusN === 0) ui.focus = false;
+      const focusOn = focusAvailable() && ui.focus;
       const setMode = (m) => () => { ui.mode = m; ui.aspectOpen = false; render(); };
 
       const studyControls = ui.mode !== 'study' ? null : h('div', { class: 'row', style: 'margin-top:8px' },
@@ -207,6 +222,14 @@
         : h('div', { class: 'grid games' }, app.GAMES.map((g) => {
           const info = GAME_INFO[g];
           const a = availability(g, pool);
+          if (g === 'cloze' && focusOn) {
+            const n = focusIds(pool).length;
+            return h('button', { class: 'btn game', type: 'button', disabled: n === 0, onclick: () => start(g, msgBox) },
+              h('strong', null, info.name),
+              h('span', { class: 'muted' }, 'Only the sentences you missed.'),
+              h('span', { class: 'game-reason' }, n === 0 ? 'No missed words yet' : n + (n === 1 ? ' sentence' : ' sentences')),
+              n === 0 ? null : h('span', { class: 'btn-like' }, 'Start ' + info.name));
+          }
           const count = ui.mode === 'revenge' ? a.ids.length + ' in revenge pile'
             : ui.mode === 'marked' ? a.ids.length + ' marked' : a.ids.length + ' ' + info.unit[a.ids.length === 1 ? 0 : 1];
           return h('button', { class: 'btn game', type: 'button', disabled: !!a.reason, onclick: () => start(g, msgBox) },
@@ -218,7 +241,7 @@
 
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
-          h('div', { class: 'row' }, askToggle(), directionToggle())),
+          h('div', { class: 'row' }, askToggle(), focusAvailable() ? focusToggle(focusN, render) : null, directionToggle())),
         h('fieldset', { class: 'mode-fieldset' },
           h('legend', { class: 'small' }, 'Mode'),
           h('div', { class: 'row' },
@@ -271,6 +294,12 @@
     return h('div', { class: 'ask-toggle row' }, h('span', { class: 'small muted' }, 'Ask for:'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Ask for (Cloze and Multiple Choice)' },
         btn('word', 'One word'), btn('whole', 'Whole expression')));
+  }
+
+  function focusToggle(n, render) {
+    return h('button', { class: 'btn focus-toggle', type: 'button', 'aria-pressed': String(ui.focus && n > 0), disabled: n === 0,
+      title: n === 0 ? 'No missed words yet' : 'Cloze on the sentences you missed',
+      onclick: () => { ui.focus = !ui.focus; render(); } }, 'Missed words only (' + n + ')');
   }
 
   function directionToggle() {

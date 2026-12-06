@@ -171,6 +171,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .segmented .btn { border: 0; border-radius: 0; min-height: 34px; }
 .segmented .btn + .btn { border-left: 1px solid var(--border); }
 .segmented .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.focus-toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
 
 /* Load screen */
 .dropzone {
