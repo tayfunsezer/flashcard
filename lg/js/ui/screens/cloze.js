@@ -297,7 +297,7 @@
         app.go('summary', {
           game: 'cloze', mode, xp: round.xp, correct: round.correct, almost: round.almost, wrong: round.wrong, moved, missed: track.missed(),
           marked: LG.play.markedIds(Array.from(round.unmarked), app.state.progress), seen: Array.from(round.seen),
-          again: () => app.go('cloze', { ids: app.roundIds('cloze', mode), mode, retry }),
+          again: () => app.go('cloze', { ids: app.roundIds('cloze', mode), mode, retry }), extra: { retry },
         });
       }
 
