@@ -126,6 +126,9 @@
     T.eq(LG.play.practiceLabel(1, 0, 1), 'Practice the 1 word you missed');
     T.eq(LG.play.practiceLabel(0, 2, 2), 'Practice the 2 words you marked');
     T.eq(LG.play.practiceLabel(3, 2, 4), 'Practice 4 words — 3 missed, 2 marked');
+    T.eq(LG.play.practiceLabel(1, 0, 1, true), 'Retype the 1 sentence you missed');
+    T.eq(LG.play.practiceLabel(0, 2, 2, true), 'Retype the 2 sentences you marked');
+    T.eq(LG.play.practiceLabel(3, 2, 4, true), 'Retype 4 sentences: 3 missed, 2 marked');
   });
   T.test('stars', () => {
     const S = LG.state;

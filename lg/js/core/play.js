@@ -225,11 +225,14 @@
     return Array.from(new Set(missed.concat(marked)));
   }
 
-  function practiceLabel(missedCount, markedCount, total) {
-    const words = (n) => n + (n === 1 ? ' word' : ' words');
-    if (!markedCount) return 'Practice the ' + words(missedCount) + ' you missed';
-    if (!missedCount) return 'Practice the ' + words(markedCount) + ' you marked';
-    return 'Practice ' + words(total) + ' — ' + missedCount + ' missed, ' + markedCount + ' marked';
+  // `retype`: whole-expression Cloze wording (the learner types full sentences again).
+  function practiceLabel(missedCount, markedCount, total, retype) {
+    const unit = retype ? ['sentence', 'sentences'] : ['word', 'words'];
+    const words = (n) => n + ' ' + unit[n === 1 ? 0 : 1];
+    const verb = retype ? 'Retype' : 'Practice';
+    if (!markedCount) return verb + ' the ' + words(missedCount) + ' you missed';
+    if (!missedCount) return verb + ' the ' + words(markedCount) + ' you marked';
+    return verb + ' ' + words(total) + (retype ? ': ' : ' — ') + missedCount + ' missed, ' + markedCount + ' marked';
   }
 
   LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, addWeak, clearWeak, weakIds, setStar, toggleStar, MAX_HINT, hintOf, setHint, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
