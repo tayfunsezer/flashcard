@@ -458,6 +458,7 @@ input.gap-input.fb-bad { border-bottom-color: var(--bad); background: color-mix(
   .lb-stack { height: 44px; }
 }
 .summary-actions { margin-bottom: 16px; }
+.summary-heading { margin: 0 0 6px; }
 .ask-toggle { align-items: center; gap: 6px; }
 
 /* Manage marked */

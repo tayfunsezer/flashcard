@@ -23,7 +23,8 @@
       // without four options) falls back to Flashcards.
       const marked = (p.marked || []).filter((id) => app.ctx.itemsById.has(id));
       const practiceList = focus ? [] : LG.play.practiceIds(missed, marked);
-      const mainCls = practiceList.length ? 'btn' : 'btn btn-primary';
+      // Whole-expression Cloze: the misses get their own headed group with names that say what you type (spec 2026-12-06-cloze-summary-buttons).
+      const whole = p.game === 'cloze' && app.state.settings.ask === 'whole';
       const practiceGame = playable(p.game, practiceList) ? p.game : 'flashcards';
       const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: picked ? 'picked' : 'review' }, game === p.game ? p.extra : null));
       const eligibleMarked = () => {
@@ -47,9 +48,35 @@
       const weak = p.game === 'cloze' && !focus && app.state.settings.ask === 'whole' ? LG.play.weakIds(seen, app.state.progress) : [];
       const stillWeak = focus ? LG.play.weakIds(seen, app.state.progress) : [];
       const weakBtn = weak.length
-        ? h('button', { class: practiceList.length ? 'btn' : 'btn btn-primary', type: 'button', onclick: () => app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' }) },
-          'Missed words only (' + weak.length + ')')
+        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' }) },
+          'Fix the missed words (' + weak.length + ')')
         : null;
+      const hasMisses = !!weakBtn || practiceList.length > 0 || (focus && stillWeak.length > 0);
+      const mainCls = hasMisses ? 'btn' : 'btn btn-primary';
+      const retypeBtn = practiceList.length
+        ? h('button', { class: weakBtn ? 'btn' : 'btn btn-primary', type: 'button', onclick: practice(practiceGame) },
+          LG.play.practiceLabel(missed.length, marked.length, practiceList.length, whole && practiceGame === 'cloze'))
+        : null;
+      const flashBtn = practiceList.length && practiceGame !== 'flashcards'
+        ? h('button', { class: 'btn', type: 'button', onclick: practice('flashcards') }, (whole ? 'Review them' : 'Practice them') + ' as Flashcards')
+        : null;
+      const againBtn = p.mode === 'study' || (focus && !stillWeak.length) ? null
+        : h('button', { class: focus ? 'btn btn-primary' : mainCls, type: 'button', onclick: p.again },
+          focus ? 'Fix the missed words again (' + stillWeak.length + ')' : whole ? 'New round' : 'Play again');
+      const missBtns = whole && focus ? [againBtn] : [weakBtn, retypeBtn, flashBtn];
+      const nextBtns = [
+        p.mode === 'leitner'
+          ? h('button', { class: mainCls, type: 'button', onclick: () => app.go('leitner') }, 'Back to Leitner boxes')
+          : studyOpen
+          ? h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Continue set (' + set.done.length + '/' + set.total + ')')
+          : whole && focus ? null : againBtn,
+        focus ? null : picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
+        h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Home')];
+      const row = (btns) => h('div', { class: 'btn-row summary-actions' }, ...btns);
+      const heading = (text) => h('p', { class: 'muted small summary-heading' }, text);
+      const actions = whole && missBtns.some(Boolean)
+        ? [heading('Practice your misses'), row(missBtns), heading('Next'), row(nextBtns)]
+        : [row(missBtns.concat(nextBtns))];
       const wordList = seen.length
         ? h('details', { class: 'card words-card' },
           h('summary', null, 'Words in this round (' + seen.length + ')'),
@@ -74,22 +101,7 @@
             count('correct', p.correct || 0, 'c-ok'), count('almost', p.almost || 0, 'c-almost'), count('wrong', p.wrong || 0, 'c-bad')),
           p.mode === 'study' && !studyOpen ? h('p', { class: 'muted' }, 'Study set finished.') : null),
         // Actions sit above the moved list: an uncapped round can move many words.
-        h('div', { class: 'btn-row summary-actions' },
-          weakBtn,
-          practiceList.length
-            ? h('button', { class: 'btn btn-primary', type: 'button', onclick: practice(practiceGame) },
-              LG.play.practiceLabel(missed.length, marked.length, practiceList.length))
-            : null,
-          practiceList.length && practiceGame !== 'flashcards'
-            ? h('button', { class: 'btn', type: 'button', onclick: practice('flashcards') }, 'Practice them as Flashcards')
-            : null,
-          p.mode === 'leitner'
-            ? h('button', { class: mainCls, type: 'button', onclick: () => app.go('leitner') }, 'Back to Leitner boxes')
-            : studyOpen
-            ? h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Continue set (' + set.done.length + '/' + set.total + ')')
-            : p.mode === 'study' || (focus && !stillWeak.length) ? null : h('button', { class: weakBtn ? 'btn' : mainCls, type: 'button', onclick: p.again }, focus ? 'Missed words again (' + stillWeak.length + ')' : 'Play again'),
-          focus ? null : picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
-          h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Home')),
+        ...actions,
         focus && !stillWeak.length ? h('p', { class: 'muted' }, 'All missed words cleared.') : null,
         wordList,
         picked ? null : h('div', { class: 'card' },
