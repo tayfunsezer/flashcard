@@ -238,6 +238,10 @@
       let onEnter = null;
       let shownId = null;
       const skipped = new Set();
+      // Whole mode: a missed sentence's repeat asks only the words missed in its first answer ('gaps'), or the whole
+      // sentence again ('whole'). `firstMiss`: id -> words missed in the first (counted) typed answer this round.
+      const retry = params.retry === 'whole' ? 'whole' : 'gaps';
+      const firstMiss = new Map();
 
       if (mode === 'study' ? !app.state.studySet : !ids.length) {
         app.banner('Nothing to play in this round.', 'info');
@@ -249,7 +253,7 @@
         if (e.key !== 'Enter' || !onEnter) return;
         if (e.target.tagName === 'BUTTON' && !e.target.classList.contains('enter-target')) return;
         e.preventDefault();
-        onEnter();
+        onEnter(e);
       };
       document.addEventListener('keydown', keydown);
 
@@ -260,6 +264,7 @@
         onDataset(map, removed) {
           LG.screens.cloze.remapRound(round, map, removed);
           LG.screens.cloze.remapMap(skipped, map, removed, false);
+          LG.screens.cloze.remapMap(firstMiss, map, removed, false);
           track.remap(map, removed);
           screen.firstChild.replaceWith(gameHeader('Cloze', Object.assign({}, progressLabel(), { combo: round.combo, xp: round.xp })));
           if (shownId && (map.has(shownId) || removed.has(shownId))) prompt();
@@ -292,7 +297,7 @@
         app.go('summary', {
           game: 'cloze', mode, xp: round.xp, correct: round.correct, almost: round.almost, wrong: round.wrong, moved, missed: track.missed(),
           marked: LG.play.markedIds(Array.from(round.unmarked), app.state.progress), seen: Array.from(round.seen),
-          again: () => app.go('cloze', { ids: app.roundIds('cloze', mode), mode }),
+          again: () => app.go('cloze', { ids: app.roundIds('cloze', mode), mode, retry }),
         });
       }
 
@@ -312,6 +317,22 @@
         round.seen.add(id);
         shownId = id;
         const repeat = track.isRepeat(id);
+        const header = () => gameHeader('Cloze', Object.assign({}, progressLabel(), { combo: round.combo, xp: round.xp }));
+        if (whole && repeat && retry === 'gaps' && mode !== 'study') {
+          const gaps = LG.words.weakBlanks(item.target, firstMiss.get(id) || [], lang);
+          if (gaps.length) {
+            // Uncounted repeat as the gap drill: no answerPrompt, no tallies, `weak` untouched (cleared only in focus rounds).
+            LG.screens.clozefocus.drill({
+              screen, item, gaps, lang, letters, header,
+              tag: againTag(true),
+              onSubmit: (results, verdict) => { track.record(id, verdict); },
+              onNext: prompt,
+              setEnter: (fn) => { onEnter = fn; },
+              rerenderHeader: () => screen.firstChild.replaceWith(header()),
+            });
+            return;
+          }
+        }
         const wholeMulti = whole && LG.text.tokenize(item.target, lang).length > 1;
         if (whole) blanks = [];
         const expected = whole ? item.target : blanks.map((b) => b.text).join(' ');
@@ -375,6 +396,7 @@
           const result = giveUp ? 'wrong' : whole || multi ? LG.answer.checkWhole(input.value, expected, lang) : LG.answer.checkAnswer(input.value, expected, lang);
           let st = app.state;
           let xp = 0;
+          const first = track.counts(id); // read before track.record, which ends the first answer
           if (track.counts(id) && track.practice) {
             round[result] += 1;
           } else if (track.counts(id)) {
@@ -391,7 +413,11 @@
           }
           // Repeats blank the same word: rotation moves on once the word has left the round.
           if (track.record(id, result) && !whole && !track.practice) st = LG.play.advanceRotation(st, id);
-          if (whole && !giveUp && result !== 'correct' && !track.practice) st = LG.play.addWeak(st, id, LG.answer.missedWords(input.value, expected, lang));
+          if (whole && !giveUp && result !== 'correct') {
+            const missed = LG.answer.missedWords(input.value, expected, lang);
+            if (first) firstMiss.set(id, missed);
+            if (!track.practice) st = LG.play.addWeak(st, id, missed);
+          }
           if (!track.practice) app.setState(st);
           feedback(result, xp, giveUp ? '' : input.value.trim());
         }
