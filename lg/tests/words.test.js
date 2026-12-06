@@ -142,4 +142,13 @@
   T.test('withDateFrom: clearing Start leaves End alone', () => {
     T.eq(LG.words.withDateFrom({ dateFrom: '2026-10-05', dateTo: '2026-10-05', categories: [] }, ''), { dateFrom: '', dateTo: '2026-10-05', categories: [] });
   });
+  T.test('weakBlanks lists every token whose lowercase is weak, in sentence order', () => {
+    T.eq(LG.words.weakBlanks('Ala ma kota, ala ma psa', ['ala'], 'pl'), [{ index: 0, text: 'Ala' }, { index: 13, text: 'ala' }]);
+    T.eq(LG.words.weakBlanks('x', [], 'pl'), []);
+  });
+  T.test('focusVerdict: worst result wins, empty is correct', () => {
+    T.eq(LG.words.focusVerdict(['correct', 'almost']), 'almost');
+    T.eq(LG.words.focusVerdict(['correct', 'wrong', 'almost']), 'wrong');
+    T.eq(LG.words.focusVerdict([]), 'correct');
+  });
 })();

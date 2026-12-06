@@ -89,6 +89,17 @@
     return one ? [one] : [];
   }
 
+  // Every token of the sentence whose lowercase form is one of the weak words, in sentence order.
+  function weakBlanks(target, weak, lang) {
+    const set = new Set(weak);
+    return LG.text.tokenize(target, lang).filter((t) => set.has(LG.text.lower(t.text, lang))).map((t) => ({ index: t.index, text: t.text }));
+  }
+
+  // One verdict for a whole focus round: the worst single result.
+  function focusVerdict(results) {
+    return results.includes('wrong') ? 'wrong' : results.includes('almost') ? 'almost' : 'correct';
+  }
+
   function hintText(word, level) {
     const chars = Array.from(word);
     if (level <= 0 || !chars.length) return '';
@@ -182,5 +193,5 @@
     return Object.assign({}, f, { dateFrom: value, dateTo: value || f.dateTo });
   }
 
-  LG.words = { MIN_SENTENCE_TOKENS, kindOf, buildRarity, clozeCandidates, pickBlank, pickBlanks, pinWords, resolvePins, hintText, specialLetters, filterItems, groupOptions, categoryOptions, itemsInCategory, searchCategories, activeFilters, withoutFilter, withDateFrom };
+  LG.words = { MIN_SENTENCE_TOKENS, kindOf, buildRarity, clozeCandidates, pickBlank, pickBlanks, pinWords, resolvePins, weakBlanks, focusVerdict, hintText, specialLetters, filterItems, groupOptions, categoryOptions, itemsInCategory, searchCategories, activeFilters, withoutFilter, withDateFrom };
 })(globalThis.LG = globalThis.LG || {});

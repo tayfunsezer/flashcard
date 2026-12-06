@@ -53,6 +53,7 @@
             if (Array.isArray(e.pin)) e.pin = e.pin.length && e.pin.every((w) => typeof w === 'string' && w) ? e.pin : null;
             else if (typeof e.pin !== 'string' || !e.pin) e.pin = null;
           }
+          if (e.weak !== undefined && !(Array.isArray(e.weak) && e.weak.length && e.weak.every((w) => typeof w === 'string' && w))) delete e.weak;
           if (e.star !== true) delete e.star;
           if (typeof e.hint === 'string' && e.hint.trim()) e.hint = e.hint.trim().slice(0, 500).trim(); else delete e.hint;
           if (!(o.version >= 2) && e.pin != null) e.star = true;

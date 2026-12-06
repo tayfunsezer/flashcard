@@ -140,4 +140,9 @@
     T.eq(load('y'.repeat(900)).hint.length, 500);
     T.eq(S.withDefaults({ version: 2, progress: { a: { box: 1 } } }).progress.a, { box: 1 });
   });
+  T.test('progress weak: kept only as a non-empty array of non-empty strings', () => {
+    const load = (weak) => S.withDefaults({ progress: { a: { weak } } }).progress.a;
+    T.eq(load(['x']).weak, ['x']);
+    for (const bad of [[], 'x', [1], ['x', 1], [''], null]) T.ok(!('weak' in load(bad)));
+  });
 })();

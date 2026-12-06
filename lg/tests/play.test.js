@@ -232,4 +232,28 @@
     T.eq(P.MAX_HINT, 500);
     T.eq(P.hintOf(undefined), '');
   });
+  T.test('addWeak stores missed keys, keeps pin, unions without duplicates', () => {
+    let st = P.setPin(S.defaultState(), 'a', ['x']);
+    st = P.addWeak(st, 'a', ['x']);
+    T.eq(st.progress.a.weak, ['x']);
+    T.eq(st.progress.a.pin, ['x']);
+    st = P.addWeak(P.addWeak(S.defaultState(), 'a', ['x', 'y']), 'a', ['x', 'y']);
+    T.eq(st.progress.a.weak, ['x', 'y']);
+    T.ok(!('seen' in st.progress.a) && !('box' in st.progress.a));
+    const fresh = S.defaultState();
+    T.ok(P.addWeak(fresh, 'a', []) === fresh);
+  });
+  T.test('clearWeak removes keys, drops the field when empty, ignores unknown ids', () => {
+    let st = P.addWeak(S.defaultState(), 'a', ['x', 'y']);
+    st = P.clearWeak(st, 'a', ['x']);
+    T.eq(st.progress.a.weak, ['y']);
+    st = P.clearWeak(st, 'a', ['y']);
+    T.ok(!('weak' in st.progress.a));
+    const fresh = S.defaultState();
+    T.ok(P.clearWeak(fresh, 'zz', ['x']) === fresh);
+  });
+  T.test('weakIds keeps the ids that have weak words, in order', () => {
+    const st = P.addWeak(P.addWeak(S.defaultState(), 'c', ['x']), 'a', ['y']);
+    T.eq(P.weakIds(['a', 'b', 'c'], st.progress), ['a', 'c']);
+  });
 })();

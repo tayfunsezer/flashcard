@@ -75,6 +75,25 @@
     return Object.assign({}, state, { progress: setProgress(state, id, Object.assign({}, e, patch(e))) });
   }
 
+  // Words the player got wrong in Cloze, kept per item as a non-empty array (the field is absent when none).
+  function addWeak(state, id, keys) {
+    if (!keys || !keys.length) return state;
+    return patchEntry(state, id, (e) => ({ weak: Array.from(new Set((e.weak || []).concat(keys))) }));
+  }
+
+  function clearWeak(state, id, keys) {
+    const e = state.progress[id];
+    if (!e || !e.weak) return state;
+    const left = e.weak.filter((k) => !keys.includes(k));
+    const next = Object.assign({}, e);
+    if (left.length) next.weak = left; else delete next.weak;
+    return Object.assign({}, state, { progress: setProgress(state, id, next) });
+  }
+
+  function weakIds(ids, progress) {
+    return ids.filter((id) => progress[id] && progress[id].weak && progress[id].weak.length);
+  }
+
   // words: string | string[] | null; stored as a non-empty array or null.
   function setPin(state, itemId, words) {
     const list = LG.words.pinWords(words);
@@ -213,5 +232,5 @@
     return 'Practice ' + words(total) + ' — ' + missedCount + ' missed, ' + markedCount + ' marked';
   }
 
-  LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, setStar, toggleStar, MAX_HINT, hintOf, setHint, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
+  LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, addWeak, clearWeak, weakIds, setStar, toggleStar, MAX_HINT, hintOf, setHint, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
 })(globalThis.LG = globalThis.LG || {});
