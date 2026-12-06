@@ -238,6 +238,17 @@ input.link-input { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border
 /* The answer box has its own row and always spans the card, so long expressions fit. */
 .cloze-field { display: flex; }
 input.cloze-input { font-size: 1.125rem; width: 100%; max-width: 100%; min-height: 44px; box-sizing: border-box; }
+/* Focus rounds: one inline input per missed word, underlined like .blank; width is set inline from the word length. */
+.gap-slot { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; max-width: 100%; vertical-align: baseline; margin: 3px 0; }
+input.gap-input {
+  display: inline-block; font: inherit; color: var(--text); min-width: 3ch; min-height: 36px; max-width: 100%; box-sizing: border-box;
+  padding: 0 4px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 3px 3px 0 0; background: var(--surface-2);
+}
+input.gap-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+input.gap-input.fb-ok { border-bottom-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
+input.gap-input.fb-almost { border-bottom-color: var(--almost); background: color-mix(in srgb, var(--almost) 14%, var(--surface)); }
+input.gap-input.fb-bad { border-bottom-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+.gap-fix { font-weight: 700; }
 .letters { display: flex; flex-wrap: wrap; gap: 6px; }
 .letter { min-width: 36px; font-size: 1rem; }
 .hint { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.05em; min-height: 1.5em; margin: 0; }
