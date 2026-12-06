@@ -11,7 +11,7 @@
       const app = LG.app;
       const C = LG.screens.cloze;
       const lang = app.ctx.langTarget;
-      const ids = (params.ids || []).filter((id) => app.ctx.itemsById.has(id));
+      let ids = (params.ids || []).filter((id) => app.ctx.itemsById.has(id));
       const letters = LG.words.specialLetters(app.ctx.items, lang);
       const round = { correct: 0, almost: 0, wrong: 0, touched: [], seen: new Set() };
       const track = C.roundTracker('focus', ids);
@@ -41,6 +41,7 @@
         screen,
         onDataset(map, removed) {
           C.remapRound(round, map, removed);
+          ids = ids.filter((x) => !removed.has(x)).map((x) => map.get(x) || x);
           track.remap(map, removed);
           screen.firstChild.replaceWith(header());
           if (shownId && (map.has(shownId) || removed.has(shownId))) prompt();
@@ -52,7 +53,7 @@
         app.go('summary', {
           game: 'cloze', mode: 'focus', xp: 0, correct: round.correct, almost: round.almost, wrong: round.wrong,
           moved: [], missed: track.missed(), seen: Array.from(round.seen),
-          again: () => app.go('cloze', { ids: app.roundIds('cloze', 'focus'), mode: 'focus' }),
+          again: () => app.go('cloze', { ids: LG.play.startRound(LG.play.weakIds(ids, app.state.progress)), mode: 'focus' }),
         });
       }
 
@@ -64,6 +65,10 @@
           item = app.ctx.itemsById.get(id);
           const entry = app.state.progress[id];
           gaps = item ? LG.words.weakBlanks(item.target, (entry && entry.weak) || [], lang) : [];
+          // Weak keys that match no gap are stale (the sentence changed): prune them so it can leave `weak`.
+          const live = gaps.map((g) => LG.text.lower(g.text, lang));
+          const stale = ((entry && entry.weak) || []).filter((k) => !live.includes(k));
+          if (stale.length) app.setState(LG.play.clearWeak(app.state, id, stale));
           if (gaps.length) break;
           track.skip(id); // stale entry: no missed word left in this sentence
         }

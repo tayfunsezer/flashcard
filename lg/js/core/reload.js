@@ -53,8 +53,8 @@
     return pairs;
   }
 
-  // Moves each carried row's progress (box, due, star, ...) to its new id; a pin names words of the old sentence,
-  // so it is dropped when the target changed. An existing entry for the new id wins.
+  // Moves each carried row's progress (box, due, star, ...) to its new id; a pin and the missed words name words of the old sentence,
+  // so they are dropped when the target changed. An existing entry for the new id wins.
   function carryState(state, pairs) {
     if (!pairs.length) return state;
     const progress = Object.assign({}, state.progress);
@@ -62,7 +62,13 @@
       const e = progress[p.from];
       if (!e) continue;
       delete progress[p.from];
-      if (!(p.to in progress)) progress[p.to] = p.targetChanged ? Object.assign({}, e, { pin: null }) : e;
+      if (!(p.to in progress)) {
+        progress[p.to] = e;
+        if (p.targetChanged) { // pin and weak name words of the old sentence
+          progress[p.to] = Object.assign({}, e, { pin: null });
+          delete progress[p.to].weak;
+        }
+      }
     }
     const map = new Map(pairs.map((p) => [p.from, p.to]));
     return Object.assign({}, state, { progress, studySet: state.studySet ? LG.study.remap(state.studySet, map) : state.studySet });

@@ -50,6 +50,13 @@
     T.eq(out.progress.n3, { box: 5 });
     T.ok(!('o1' in out.progress) && !('o2' in out.progress));
   });
+  T.test('carryState drops weak words only when the target changed', () => {
+    const st = LG.state.defaultState();
+    st.progress = { o1: { box: 2, weak: ['x'] }, o2: { box: 1, weak: ['y'] } };
+    const out = LG.reload.carryState(st, [{ from: 'o1', to: 'n1', targetChanged: true }, { from: 'o2', to: 'n2', targetChanged: false }]);
+    T.ok(!('weak' in out.progress.n1));
+    T.eq(out.progress.n2.weak, ['y']);
+  });
   T.test('carryState remaps the study set', () => {
     const st = LG.state.defaultState();
     st.studySet = { by: 'date', value: 'x', game: 'cloze', queue: ['o1', 'b'], done: ['o2'], total: 3 };

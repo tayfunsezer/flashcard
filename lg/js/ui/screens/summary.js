@@ -22,7 +22,7 @@
       // and the usual buttons step back. Practise in the same game; a game that cannot run on them (e.g. Multiple Choice
       // without four options) falls back to Flashcards.
       const marked = (p.marked || []).filter((id) => app.ctx.itemsById.has(id));
-      const practiceList = LG.play.practiceIds(missed, marked);
+      const practiceList = focus ? [] : LG.play.practiceIds(missed, marked);
       const mainCls = practiceList.length ? 'btn' : 'btn btn-primary';
       const practiceGame = playable(p.game, practiceList) ? p.game : 'flashcards';
       const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: picked ? 'picked' : 'review' }, game === p.game ? p.extra : null));
@@ -48,7 +48,7 @@
       const stillWeak = focus ? LG.play.weakIds(seen, app.state.progress) : [];
       const weakBtn = weak.length
         ? h('button', { class: practiceList.length ? 'btn' : 'btn btn-primary', type: 'button', onclick: () => app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' }) },
-          'Practise missed words (' + weak.length + ')')
+          'Missed words only (' + weak.length + ')')
         : null;
       const wordList = seen.length
         ? h('details', { class: 'card words-card' },
@@ -87,7 +87,7 @@
             ? h('button', { class: mainCls, type: 'button', onclick: () => app.go('leitner') }, 'Back to Leitner boxes')
             : studyOpen
             ? h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Continue set (' + set.done.length + '/' + set.total + ')')
-            : p.mode === 'study' || (focus && !stillWeak.length) ? null : h('button', { class: weakBtn ? 'btn' : mainCls, type: 'button', onclick: p.again }, 'Play again'),
+            : p.mode === 'study' || (focus && !stillWeak.length) ? null : h('button', { class: weakBtn ? 'btn' : mainCls, type: 'button', onclick: p.again }, focus ? 'Missed words again (' + stillWeak.length + ')' : 'Play again'),
           focus ? null : picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
           h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Home')),
         focus && !stillWeak.length ? h('p', { class: 'muted' }, 'All missed words cleared.') : null,
