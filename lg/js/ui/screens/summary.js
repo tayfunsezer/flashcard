@@ -12,7 +12,8 @@
     render(root, p) {
       const app = LG.app;
       const set = app.state.studySet;
-      const picked = p.mode === 'picked'; // practice-only round from the row picker: nothing counted
+      const focus = p.mode === 'focus'; // Cloze missed-words round
+      const picked = p.mode === 'picked' || focus; // practice-only round (row picker or missed words): nothing counted
       const studyOpen = p.mode === 'study' && set && set.game === p.game;
       const lv = LG.rewards.levelInfo(app.state.xp);
       const moved = (p.moved || []).filter((m) => app.ctx.itemsById.has(m.id));
@@ -42,6 +43,13 @@
       };
       refreshMarked();
       const seen = (p.seen || []).filter((id) => app.ctx.itemsById.has(id));
+      // Whole-sentence Cloze: sentences from this round that still have missed words get their own focus round.
+      const weak = p.game === 'cloze' && !focus && app.state.settings.ask === 'whole' ? LG.play.weakIds(seen, app.state.progress) : [];
+      const stillWeak = focus ? LG.play.weakIds(seen, app.state.progress) : [];
+      const weakBtn = weak.length
+        ? h('button', { class: practiceList.length ? 'btn' : 'btn btn-primary', type: 'button', onclick: () => app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' }) },
+          'Practise missed words (' + weak.length + ')')
+        : null;
       const wordList = seen.length
         ? h('details', { class: 'card words-card' },
           h('summary', null, 'Words in this round (' + seen.length + ')'),
@@ -67,6 +75,7 @@
           p.mode === 'study' && !studyOpen ? h('p', { class: 'muted' }, 'Study set finished.') : null),
         // Actions sit above the moved list: an uncapped round can move many words.
         h('div', { class: 'btn-row summary-actions' },
+          weakBtn,
           practiceList.length
             ? h('button', { class: 'btn btn-primary', type: 'button', onclick: practice(practiceGame) },
               LG.play.practiceLabel(missed.length, marked.length, practiceList.length))
@@ -78,9 +87,10 @@
             ? h('button', { class: mainCls, type: 'button', onclick: () => app.go('leitner') }, 'Back to Leitner boxes')
             : studyOpen
             ? h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Continue set (' + set.done.length + '/' + set.total + ')')
-            : p.mode === 'study' ? null : h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Play again'),
-          picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
+            : p.mode === 'study' || (focus && !stillWeak.length) ? null : h('button', { class: weakBtn ? 'btn' : mainCls, type: 'button', onclick: p.again }, 'Play again'),
+          focus ? null : picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
           h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Home')),
+        focus && !stillWeak.length ? h('p', { class: 'muted' }, 'All missed words cleared.') : null,
         wordList,
         picked ? null : h('div', { class: 'card' },
           h('h2', null, 'Moved boxes'),
