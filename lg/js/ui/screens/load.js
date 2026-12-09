@@ -195,6 +195,7 @@
       h('div', { class: 'topbar' }, h('h1', null, 'Load a word list'),
         h('div', { class: 'btn-row' },
           h('button', { class: 'btn btn-link', type: 'button', onclick: () => app.go('verbs') }, 'Verb forms'),
+          h('button', { class: 'btn btn-link', type: 'button', onclick: () => app.go('translate') }, 'Translate'),
           app.dataset ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Back') : null)),
       error ? h('div', { class: 'banner banner-error', role: 'alert' }, h('span', null, prefix + error)) : null,
       quickRow(root, linkEl), zone, linkEl));

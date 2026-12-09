@@ -239,7 +239,7 @@
             h('span', { class: 'muted' }, info.desc),
             h('span', { class: 'game-reason' }, a.reason || count),
             a.reason ? null : h('span', { class: 'btn-like' }, 'Start ' + info.name));
-        }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : [], [verbsTile()]));
+        }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : [], [verbsTile(), translateTile()]));
 
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
@@ -277,6 +277,13 @@
       h('strong', null, 'Verb forms'),
       h('span', { class: 'muted' }, 'Look up a verb, learn the rules'),
       h('span', { class: 'btn-like' }, 'Open Verb forms'));
+  }
+
+  function translateTile() {
+    return h('button', { class: 'btn game game-wide', type: 'button', onclick: () => LG.app.go('translate') },
+      h('strong', null, 'Translate'),
+      h('span', { class: 'muted' }, 'Polish, English, Turkish'),
+      h('span', { class: 'btn-like' }, 'Open Translate'));
   }
 
   function aspectChoices(pool) {

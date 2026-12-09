@@ -534,3 +534,9 @@ input.gap-input.fb-bad { border-bottom-color: var(--bad); background: color-mix(
 .vheads { display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .vchips .btn { white-space: nowrap; }
 .vcompare .vtable th:first-child, .vcompare .vtable td:first-child { position: sticky; left: 0; background: var(--surface); }
+
+/* Translate */
+.tr-text { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; resize: vertical; }
+.tr-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.tr-result { min-height: 3rem; }
+.tr-out { font-size: 1.25rem; margin: 0 0 4px; overflow-wrap: anywhere; }

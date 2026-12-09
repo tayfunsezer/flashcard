@@ -79,6 +79,12 @@ If a verb is not in the local data, press **Look it up on Wiktionary**: the app 
 
 Data: Verb forms: SJP.PL, CC BY 4.0 (the hunspell dictionary at sjp.pl, turned into `data/verbs.json` by `tools/sjp_verbs.py`). Wiktionary entries come from pl.wiktionary.org live. Verb forms are practice only: no XP, no Leitner boxes, nothing is saved with your progress.
 
+### Translate (Polish, English, Turkish)
+
+Home → **Translate** (or the **Translate** link on the Load screen, which works before you load any file) translates a word or a short sentence in any direction between Polish, English and Turkish, so you do not have to switch to Google Translate. Type the text, pick **From** and **To** (the arrows button swaps them; choosing a language that is already in the other menu swaps the two), then press **Translate** or Enter (Shift+Enter starts a new line). The result shows a note on how sure the service is ("Check this: low confidence" for a weak match), a **Listen** button for Polish or English results when your device has a voice, and an **Open in Google Translate** link for several meanings, examples and pronunciation.
+
+The translations come from MyMemory (api.mymemory.translated.net): free, no account or key, nothing about you is sent, only the text and the two languages. Limits: about 500 bytes per lookup (roughly 250 Polish letters) and a daily quota for anonymous use (a few thousand characters); when it runs out the screen says so and the Google link still works. It does not translate while you type, so the quota is spent only when you press Translate. Your last language pair and up to 200 recent lookups are kept in this browser (local storage key `lg.translate`, not in the progress backup), so a repeated lookup is instant and uses no quota. Translate is practice-only: no XP, boxes or marks. Quality is best for common words and short phrases.
+
 ### File format
 
 Columns are read by position, the header row is ignored:
