@@ -273,14 +273,14 @@
   }
 
   function verbsTile() {
-    return h('button', { class: 'btn game game-wide', type: 'button', onclick: () => LG.app.go('verbs') },
+    return h('a', { class: 'btn game game-wide', href: '?screen=verbs', target: '_blank', rel: 'noopener' },
       h('strong', null, 'Verb forms'),
       h('span', { class: 'muted' }, 'Look up a verb, learn the rules'),
       h('span', { class: 'btn-like' }, 'Open Verb forms'));
   }
 
   function translateTile() {
-    return h('button', { class: 'btn game game-wide', type: 'button', onclick: () => LG.app.go('translate') },
+    return h('a', { class: 'btn game game-wide', href: '?screen=translate', target: '_blank', rel: 'noopener' },
       h('strong', null, 'Translate'),
       h('span', { class: 'muted' }, 'Polish, English, Turkish'),
       h('span', { class: 'btn-like' }, 'Open Translate'));

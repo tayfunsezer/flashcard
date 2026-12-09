@@ -320,12 +320,14 @@
       try { await LG.storage.saveDataset(ds); await LG.storage.saveHandle(null); } catch (e) { /* sample still usable for this page load */ }
       setSettings({ langSource: 'en', langTarget: 'pl', learnColumn: 1 });
     }
-    if (!ds) return go('load');
+    const screen = params.get('screen');
+    const tool = screen === 'verbs' || screen === 'translate'; // opened from a Home tile or Load link in a new tab
+    if (!ds) return go(tool ? screen : 'load');
     try { app.notes = LG.claude.normaliseNotes(await LG.storage.loadNotes()); } catch (e) { app.notes = LG.claude.emptyNotes(); }
     setDataset(ds);
+    if (tool) return go(screen);
     if (!app.state.settings.langTarget) return go('load', { dataset: ds });
 
-    const screen = params.get('screen');
     if (!screen) return go('home');
     if (GAMES.includes(screen)) {
       const ids = params.get('ids') ? params.get('ids').split(',').filter((id) => app.ctx.itemsById.has(id)) : null;
