@@ -111,4 +111,30 @@
     T.eq(await X.lookup(() => Promise.resolve({ ok: true, json: () => Promise.reject(new Error('json')) }), 'a', 'pl', 'en'), { ok: false, reason: 'bad' });
     T.eq(await X.lookup(() => { throw new Error('sync'); }, 'a', 'pl', 'en'), { ok: false, reason: 'offline' });
   });
+
+  // Storage (LG.storage.loadTranslate / saveTranslate), with a fake localStorage.
+  const fakeStore = (init) => {
+    const m = Object.assign({}, init);
+    return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } };
+  };
+  const DEF = { from: 'pl', to: 'tr', cache: {} };
+
+  T.test('loadTranslate: missing, corrupt, wrong-shaped or throwing storage gives the defaults', () => {
+    T.eq(LG.storage.loadTranslate(fakeStore()), DEF);
+    T.eq(LG.storage.loadTranslate(fakeStore({ 'lg.translate': '{oops' })), DEF);
+    T.eq(LG.storage.loadTranslate(fakeStore({ 'lg.translate': '[1]' })), DEF);
+    T.eq(LG.storage.loadTranslate({ getItem() { throw new Error('no'); } }), DEF);
+  });
+
+  T.test('saveTranslate then loadTranslate round-trips the pair and the cache', () => {
+    const store = fakeStore();
+    const v = { from: 'en', to: 'pl', cache: { 'en|pl|forget': { text: 'zapomnieć', match: 1 } } };
+    T.eq(LG.storage.saveTranslate(v, store), true);
+    T.eq(LG.storage.loadTranslate(store), v);
+    T.eq(LG.storage.TRANSLATE_KEY, 'lg.translate');
+  });
+
+  T.test('saveTranslate: a failing store returns false', () => {
+    T.eq(LG.storage.saveTranslate(DEF, { setItem() { throw new Error('full'); } }), false);
+  });
 })();
