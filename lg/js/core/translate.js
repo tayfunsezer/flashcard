@@ -83,6 +83,7 @@
     } catch (e) {
       return { ok: false, reason: 'offline' };
     }
+    if (res && res.status === 429) return { ok: false, reason: 'quota' };
     if (!res || !res.ok) return { ok: false, reason: 'offline' };
     let json;
     try {

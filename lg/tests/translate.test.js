@@ -108,6 +108,7 @@
     T.eq(await X.lookup(reply(good('x', 1, { quotaFinished: true })), 'a', 'pl', 'en'), { ok: false, reason: 'quota' });
     T.eq(await X.lookup(() => Promise.reject(new Error('net')), 'a', 'pl', 'en'), { ok: false, reason: 'offline' });
     T.eq(await X.lookup(() => Promise.resolve({ ok: false, status: 500 }), 'a', 'pl', 'en'), { ok: false, reason: 'offline' });
+    T.eq(await X.lookup(() => Promise.resolve({ ok: false, status: 429 }), 'a', 'pl', 'en'), { ok: false, reason: 'quota' });
     T.eq(await X.lookup(() => Promise.resolve({ ok: true, json: () => Promise.reject(new Error('json')) }), 'a', 'pl', 'en'), { ok: false, reason: 'bad' });
     T.eq(await X.lookup(() => { throw new Error('sync'); }, 'a', 'pl', 'en'), { ok: false, reason: 'offline' });
   });
