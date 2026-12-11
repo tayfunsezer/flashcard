@@ -8,6 +8,7 @@
     { id: 'rules', label: 'Rules by ending', screen: 'verbrules' },
     { id: 'letters', label: 'Letter changes', screen: 'verbletters' },
     { id: 'past', label: 'Past tense', screen: 'verbpast' },
+    { id: 'drill', label: 'Drill', screen: 'verbdrill' },
   ];
   const TRY = ['pisać', 'robić', 'malować', 'dać', 'czytać'];
   const WHO = ['ja', 'ty', 'on / ona', 'my', 'wy', 'oni / one'];
@@ -79,6 +80,7 @@
   function validEntry(e) {
     const list = (a, n) => a === null || (Array.isArray(a) && a.length === n && a.every((x) => typeof x === 'string'));
     return !!e && typeof e === 'object' && typeof e.word === 'string' && e.word !== ''
+      && !(e.word === 'być' && e.present === null) // cached before być's own forms were read
       && list(e.present, 6) && list(e.past, 13) && list(e.imperative, 3)
       && (e.alt === null || e.alt === undefined || Array.isArray(e.alt))
       && (e.perfective === true || e.perfective === false || e.perfective === null);
@@ -510,6 +512,31 @@
     return btn;
   }
 
+  // For the Drill tab: a verb view by local data, completed from Wiktionary (and its cache) when the word is not
+  // local or lacks a tense. view is null when no forms were found anywhere; error is wikt's reason or null.
+  async function resolve(word) {
+    const local = LG.verbs.entry(index, word) ? viewOf(word) : null;
+    if (local && !LG.drill.missing(local.forms).length) return { view: local, error: null };
+    const title = LG.wikt.title(local ? word : word.replace(/^si[eę]\s+|\s+si[eę]$/i, ''));
+    let entry = null;
+    let error = null;
+    try { entry = cacheGet(title, !!local); } catch (e) { entry = null; }
+    if (!entry) {
+      let res = await LG.wikt.fetchVerb(title);
+      // A reflexive-only verb (bać się) has its page under the title with 'się'.
+      if (res.error === 'notfound' && !/ się$/.test(title)) res = await LG.wikt.fetchVerb(title + ' się');
+      if (res.entry) { entry = res.entry; cachePut(title, entry); } else error = res.error;
+    }
+    let view = local;
+    if (entry) {
+      const other = liveView(entry);
+      view = local ? Object.assign({}, local, { perfective: local.perfective === null ? other.perfective : local.perfective,
+        forms: LG.drill.merge(local.forms, other.forms) }) : other;
+    }
+    if (view && LG.drill.missing(view.forms).length === LG.drill.TENSES.length) view = null;
+    return { view, error };
+  }
+
   function lookupTab(host) {
     const input = h('input', { type: 'text', lang: 'pl', placeholder: 'pisać, napisac, robić …', autocomplete: 'off', autocapitalize: 'off',
       spellcheck: 'false', 'aria-label': 'Verb', class: 'link-input' });
@@ -632,6 +659,8 @@
     tabs: TABS,
     // Helpers for the other tabs: the loaded index (null until loaded), badge, Türkçe toggle, and a way to open a verb in Look up.
     loadedIndex: () => index,
+    hits: (text) => (index ? LG.verbs.find(index, text) : []),
+    resolve,
     badge,
     turkish,
     openVerb(word) {

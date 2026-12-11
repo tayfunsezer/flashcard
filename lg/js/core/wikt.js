@@ -71,8 +71,11 @@
     let reflexive = f['się'] === 'się';
     for (const k of Object.keys(f)) {
       if (k === 'się') continue;
-      const v = f[k].replace(/^się\s+|\s+się$/g, '');
-      if (v !== f[k]) { reflexive = true; f[k] = v; }
+      // 'jestem / -(e)m' (być): the clitic alternative is not a form of its own.
+      const plain = f[k].replace(/\s*\/\s*-\(e\)\S+$/, '');
+      const v = plain.replace(/^się\s+|\s+się$/g, '');
+      if (v !== plain) reflexive = true;
+      f[k] = v;
     }
     const perfective = f.dokonany === 'tak' ? true : f.dokonany === 'nie' ? false : null;
     const pre = perfective ? 'zrob' : 'rob';
@@ -81,9 +84,14 @@
     // Markup, refs or a list of forms in a value: not a single plain form, so not used.
     const g = (name, strict) => (f[name] && !/[\[{<,]/.test(f[name]) && !(strict && /[\s\/]/.test(f[name])) ? f[name] : null);
     const ja = g(pre + 'ię'), on = g(pre + 'i'), oni = g(pre + 'ią');
-    // Wiktionary gives only ja, on and oni; ty, my and wy are formed from the 3rd person singular (not for być).
+    // Wiktionary gives only ja, on and oni; ty, my and wy are formed from the 3rd person singular. być ('jest')
+    // is the exception: its page lists them, so they are read from there.
     let present = null;
     if (ja && on && oni && on !== 'jest') present = [ja, on + 'sz', on, on + 'my', on + 'cie', oni];
+    else if (ja && on && oni) {
+      const ty = g(pre + 'isz'), my = g(pre + 'imy'), wy = g(pre + 'icie');
+      if (ty && my && wy) present = [ja, ty, on, my, wy, oni];
+    }
     const past = buildPast(f, { first: pre + 'iłem', m: pre + 'ił', f: pre + 'iła', p: pre + 'ili' });
     const ty = g(perfective ? 'zrób' : 'rób', true);
     const imperative = ty ? [ty, ty + 'my', ty + 'cie'] : null;

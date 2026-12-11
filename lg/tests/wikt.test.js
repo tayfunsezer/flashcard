@@ -189,6 +189,15 @@
     T.eq(r.partner, 'pójść');
   });
 
+  T.test('parse być: own ty, my, wy fields; the enclitic alternatives are dropped', () => {
+    const r = LG.wikt.parse(['{{odmiana-czasownik-polski', '| dokonany = nie', '| robić = być', '| robię = jestem / -(e)m', '| robi = jest',
+      '| robisz = jesteś / -(e)ś', '| robią = są', '| robimy = jesteśmy / -(e)śmy', '| robicie = jesteście / -(e)ście', '| robiłem = byłem',
+      '| robił = był', '| robiła = była', '| robili = byli', '| rób = bądź', '}}'].join('\n'));
+    T.eq(r.present, ['jestem', 'jesteś', 'jest', 'jesteśmy', 'jesteście', 'są']);
+    T.eq([r.past[0], r.past[4], r.past[8]], ['byłem', 'był', 'byłyśmy']);
+    T.eq(r.imperative, ['bądź', 'bądźmy', 'bądźcie']);
+  });
+
   T.test('parse gives null parts for missing fields and null without the template', () => {
     T.eq(W.parse('{{nie szablon}}'), null);
     T.eq(W.parse(''), null);
