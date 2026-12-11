@@ -6,6 +6,7 @@
   // Verb forms fetched from Wiktionary, keyed by the verb as typed; never part of lg.state.
   const VERBCACHE_KEY = 'lg.verbcache';
   const TRANSLATE_KEY = 'lg.translate';
+  const DRILL_KEY = 'lg.drill';
   const RESET_WARNING = 'Saved progress could not be read and was reset. Import a backup in Settings if you have one.';
   const DB_NAME = 'lg';
   const STORE = 'dataset';
@@ -151,6 +152,29 @@
     }
   }
 
+  // Verb drill: the last verbs and tense boxes (own key, never part of 'lg.state').
+  function loadDrill(store) {
+    let raw = null;
+    try {
+      if (store === undefined) store = globalThis.localStorage;
+      const text = store.getItem(DRILL_KEY);
+      raw = text ? JSON.parse(text) : null;
+    } catch (e) {
+      raw = null;
+    }
+    return LG.drill.withDefaults(raw);
+  }
+
+  function saveDrill(value, store) {
+    try {
+      if (store === undefined) store = globalThis.localStorage;
+      store.setItem(DRILL_KEY, JSON.stringify(value || {}));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // The loaded file's FileSystemFileHandle (browsers that have one), kept beside the dataset for Refresh file.
   async function saveHandle(handle) { await run('readwrite', (s) => (handle ? s.put(handle, HANDLE_KEY) : s.delete(HANDLE_KEY))); }
   async function loadHandle() { const v = await run('readonly', (s) => s.get(HANDLE_KEY)); return v || null; }
@@ -166,5 +190,5 @@
   async function saveNotes(notes) { await run('readwrite', (s) => s.put(notes, NOTES_KEY)); }
   async function loadNotes() { const v = await run('readonly', (s) => s.get(NOTES_KEY)); return v === undefined ? null : v; }
 
-  LG.storage = { saveNotes, loadNotes, STATE_KEY, LINK_KEY, REPEAT_DATE_KEY, loadRepeatDate, saveRepeatDate, loadVerbCache, saveVerbCache, TRANSLATE_KEY, loadTranslate, saveTranslate, loadState, saveState, loadLink, saveLink, saveDataset, loadDataset, clearDataset, saveHandle, loadHandle, saveDirHandle, loadDirHandle, saveReadDirHandle, loadReadDirHandle };
+  LG.storage = { saveNotes, loadNotes, STATE_KEY, LINK_KEY, REPEAT_DATE_KEY, loadRepeatDate, saveRepeatDate, loadVerbCache, saveVerbCache, TRANSLATE_KEY, loadTranslate, saveTranslate, DRILL_KEY, loadDrill, saveDrill, loadState, saveState, loadLink, saveLink, saveDataset, loadDataset, clearDataset, saveHandle, loadHandle, saveDirHandle, loadDirHandle, saveReadDirHandle, loadReadDirHandle };
 })(globalThis.LG = globalThis.LG || {});
