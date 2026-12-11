@@ -1,6 +1,6 @@
 # Verb drill: type single verb forms from memory until they stick (design)
 
-Date: 2026-12-11. Status: waiting for the user's approval. Size: a small project (one new core file, one new screen as a tab in Verb forms).
+Date: 2026-12-11. Status: approved by the user 2026-12-11. Size: a small project (one new core file, one new screen as a tab in Verb forms).
 
 ## Intent
 The user said: "I need a game mode that would constantly force me to guess the correct version of a conjugation of a verb in present/future form past form, and imperative form. We have verb mode in the system, but that is just asking me things as whole, and it doesn't force me to be repetitive."
@@ -47,6 +47,10 @@ On the verbs: "I would like to type the root verb myself. It shouldn't come from
 **End:** the forms you missed, most missed first, and buttons "Drill the missed ones", "Same verbs again", "Change verbs".
 
 **Code:** `js/core/drill.js` (pure: build the forms, queue and answer rules, injected `rand`) with `tests/drill.test.js`; `js/ui/screens/verbdrill.js`; the verb lookup + Wiktionary helper in `screens/verbs.js` is shared, not copied. README and `lg/CLAUDE.md` updated.
+
+## Found while building
+- Wiktionary's `być` page writes `jestem / -(e)m`, which the parser rejected, so Look up had no present for it either. Fixed in `wikt.js`; an entry cached without it is fetched again.
+- Reflexive-only verbs (`bać się`) have their page under the title with `się`; the drill tries it.
 
 ## Left to the builder
 Wording, spacing and CSS (neutral palette, dark mode via tokens).
