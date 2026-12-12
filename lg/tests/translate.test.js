@@ -138,4 +138,17 @@
   T.test('saveTranslate: a failing store returns false', () => {
     T.eq(LG.storage.saveTranslate(DEF, { setItem() { throw new Error('full'); } }), false);
   });
+
+  T.test('listMeaning: the source text of the word-list entries whose target is the verb', () => {
+    const items = [
+      { id: 'a', source: 'unutmak', target: 'zapomnieć' },
+      { id: 'b', source: 'to forget', target: ' Zapomnieć ' },
+      { id: 'c', source: 'yapmak', target: 'robić' },
+      { id: 'd', source: 'unutmak', target: 'zapomnieć się' },
+    ];
+    T.eq(X.listMeaning(items, 'zapomnieć'), ['unutmak', 'to forget']);
+    T.eq(X.listMeaning(items, 'ROBIĆ'), ['yapmak']);
+    T.eq(X.listMeaning(items, 'pisać'), []);
+    T.eq(X.listMeaning(null, 'pisać'), []);
+  });
 })();

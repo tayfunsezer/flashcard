@@ -159,6 +159,7 @@
         h('span', { class: 'muted small' }, p.done + ' of ' + p.total + ' forms done'),
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => { wrong = null; phase = 'end'; draw(); } }, 'Stop')),
       h('div', { class: 'vbig sm', lang: 'pl' }, item.word),
+      LG.meaning.block(item.word),
       h('p', { style: 'margin:0' }, item.label + ' · ', h('strong', { lang: 'pl' }, item.who)),
       h('form', { class: 'stack', onsubmit },
         input,

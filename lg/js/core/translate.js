@@ -94,5 +94,16 @@
     return parse(json);
   }
 
-  LG.translate = { LANGS, MAX_BYTES, CACHE_MAX, normalise, bytes, url, googleUrl, level, parse, cacheKey, remember, withDefaults, lookup };
+  // The source texts (the meaning column) of the word-list entries whose target is exactly this word.
+  function listMeaning(items, word) {
+    const w = normalise(word).toLocaleLowerCase('pl');
+    if (!w || !Array.isArray(items)) return [];
+    const out = [];
+    for (const it of items) {
+      if (it && typeof it.target === 'string' && normalise(it.target).toLocaleLowerCase('pl') === w && it.source && !out.includes(it.source)) out.push(it.source);
+    }
+    return out;
+  }
+
+  LG.translate = { listMeaning, LANGS, MAX_BYTES, CACHE_MAX, normalise, bytes, url, googleUrl, level, parse, cacheKey, remember, withDefaults, lookup };
 })(globalThis.LG = globalThis.LG || {});

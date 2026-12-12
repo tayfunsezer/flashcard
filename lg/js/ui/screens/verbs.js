@@ -345,7 +345,7 @@
   function resultBox(v) {
     const tenses = tensesOf(v);
     let tense = tenses.length ? tenses[0].id : null;
-    const summary = h('div', { class: 'stack', style: 'min-width:0' }, bigVerb(v), metaOf(v));
+    const summary = h('div', { class: 'stack', style: 'min-width:0' }, bigVerb(v), LG.meaning.block(v.word), metaOf(v));
     const e = v.live;
     if (!tenses.length) {
       return LG.dom.fold(summary, [h('p', null, e ? 'The Wiktionary page has no forms for this verb.' : 'The forms are not in the local data.'), e ? null : wiktButton(v.word)], { open: true });
@@ -383,7 +383,7 @@
   // One verb's heading in the compare box: the verb, its badge, aspect and Wiktionary notes.
   function viewHeader(v) {
     return h('div', { class: 'stack vhead', style: 'min-width:0' },
-      h('div', { class: 'vbig sm', lang: 'pl' }, v.word), metaOf(v),
+      h('div', { class: 'vbig sm', lang: 'pl' }, v.word), LG.meaning.block(v.word), metaOf(v),
       tensesOf(v).length ? null : h('p', { class: 'muted small', style: 'margin:0' }, v.live ? 'No forms on the Wiktionary page.' : 'No forms in the local data.'));
   }
 
