@@ -28,7 +28,7 @@
   let compareTense = null; // the tense shared by all shown verbs when 2+ are shown
   let cmpMode = null; // practice mode chosen while comparing (null = not chosen yet: whole forms)
   let redraw = null; // set by render(): repaints the tab bar and the open tab (used by openVerb)
-  let mode = 'ending';
+  let mode = 'whole';
   let live = null; // set by lookupTab: the live Wiktionary fetch for the open Look up tab (null elsewhere)
   let openWord = null; // set by lookupTab: openWord(word, add) shows a local headword in Look up, next to the others when add
   let reqToken = 0; // bumped by every new search, open or live fetch so a late answer is dropped
@@ -287,7 +287,7 @@
     const splittable = rows.some((r) => r.cells.some((s) => !s.whole));
     const changed = rows.some((r) => r.cells.some((s) => s.changed));
     const options = Object.keys(MODES).filter((m) => m === 'whole' || (splittable && (m !== 'change' || changed)));
-    const current = options.includes(mode) ? mode : options[0];
+    const current = options.includes(mode) ? mode : 'whole';
     const host = h('div', { class: 'stack' });
     const inputs = [];
     const status = h('p', { class: 'small', role: 'status' }, '');
