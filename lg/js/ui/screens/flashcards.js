@@ -11,7 +11,7 @@
       const ids = (params.ids || []).filter((id) => app.ctx.itemsById.has(id));
       const round = { combo: 0, xp: 0, correct: 0, wrong: 0, from: new Map(), before: new Map(), touched: [], unmarked: new Set(), seen: new Set() };
       const track = roundTracker(mode, ids);
-      const screen = h('div', { class: 'screen' });
+      const screen = h('div', { class: 'screen copy-area' });
       root.append(screen);
       let onFlip = null;
       let onGrade = null;
@@ -127,7 +127,7 @@
         const e = app.notes && app.notes.byId[id];
         if (!e) return null;
         const lines = [];
-        if (e.examples) lines.push(h('p', { class: 'fc-note', lang: langT }, e.examples.sentence, h('span', { class: 'muted' }, ' \u2014 ' + e.examples.translation)));
+        if (e.examples) lines.push(h('p', { class: 'fc-note' }, h('span', { lang: langT, 'data-copy': true }, e.examples.sentence), h('span', { class: 'muted' }, ' \u2014 '), h('span', { class: 'muted', lang: langS, 'data-copy': true }, e.examples.translation)));
         return lines.length ? h('div', { class: 'fc-notes' }, lines) : null;
       }
 
@@ -158,7 +158,7 @@
               text ? h('button', { class: 'btn fc-hint-remove', type: 'button', onclick: () => { input.value = ''; done(true); } }, 'Remove') : null));
             input.focus();
           } else if (text) {
-            box.append(h('p', { class: 'fc-hint-text' }, h('span', { class: 'muted' }, 'Hint: '), text),
+            box.append(h('p', { class: 'fc-hint-text' }, h('span', { class: 'muted' }, 'Hint: '), h('span', { 'data-copy': true, lang: langS }, text)),
               h('button', { class: 'btn btn-small fc-hint-edit', type: 'button', onclick: () => { editing = true; draw(); } }, 'Edit'));
           } else {
             box.append(h('button', { class: 'btn btn-small fc-hint-add', type: 'button', onclick: () => { editing = true; draw(); } }, '+ Add hint'));
@@ -174,7 +174,7 @@
         round.seen.add(id);
         const item = app.ctx.itemsById.get(id);
         const s2t = app.state.settings.direction !== 't2s';
-        const side = (text, lang, cls) => h('p', { class: 'fc-text ' + cls, lang }, text);
+        const side = (text, lang, cls) => h('p', { class: 'fc-text ' + cls, lang, 'data-copy': true }, text);
         const front = s2t ? side(item.source, langS, 'fc-front') : side(item.target, langT, 'fc-front');
         const back = s2t ? side(item.target, langT, 'fc-back') : side(item.source, langS, 'fc-back');
 
@@ -213,6 +213,7 @@
           // The native append() writes the text "null" for a null argument, so notes are added only when there are some.
           const notes = claudeNotes(id);
           card.append(h('hr', { class: 'fc-rule' }), back, ...(notes ? [notes] : []));
+          LG.copyui.pair(front, back);
           const pressed = (r) => (v.grade !== undefined && (v.grade === 'wrong') === (r === 'wrong') ? 'true' : 'false');
           const knew = h('button', { class: 'btn fc-grade fc-knew', type: 'button', 'aria-pressed': pressed('correct'), onclick: () => grade('correct') },
             h('span', { class: 'choice-key', 'aria-hidden': 'true' }, '2'), 'Knew it');

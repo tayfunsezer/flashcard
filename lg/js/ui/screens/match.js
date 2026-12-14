@@ -15,7 +15,7 @@
       const s2t = app.state.settings.direction !== 't2s';
       const langS = app.ctx.langSource;
       const langT = app.ctx.langTarget;
-      const screen = h('div', { class: 'screen' });
+      const screen = h('div', { class: 'screen copy-area' });
       root.append(screen);
 
       const study = mode === 'study';
@@ -79,7 +79,7 @@
           'aria-label': side === 0 ? 'Clues' : 'Answers' },
         col.map((id) => {
           const b = h('button', { class: 'btn tile', type: 'button', lang: langOf(side), 'aria-pressed': 'false',
-            dataset: { id }, onclick: () => pick(side, b.dataset.id) }, text(id, side));
+            dataset: { id }, 'data-copy': true, onclick: () => pick(side, b.dataset.id) }, text(id, side));
           tiles[side].set(id, b);
           return b;
         })));
@@ -151,6 +151,7 @@
               el.classList.add('tile-done');
               el.disabled = true;
             }
+            LG.copyui.pair(tiles[0].get(a), tiles[1].get(a));
             board.found += 1;
             drawCount();
             if (board.found === ids.length) boardDone();

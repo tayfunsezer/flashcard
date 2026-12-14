@@ -12,7 +12,7 @@
       const ids = (params.ids || []).filter((id) => app.ctx.itemsById.has(id));
       const round = { combo: 0, xp: 0, correct: 0, wrong: 0, from: new Map(), before: new Map(), touched: [], unmarked: new Set(), seen: new Set() };
       const track = roundTracker(mode, ids);
-      const screen = h('div', { class: 'screen' });
+      const screen = h('div', { class: 'screen copy-area' });
       root.append(screen);
       let onEnter = null;
       let onKey = null;
@@ -88,7 +88,7 @@
             for (const c of LG.words.clozeCandidates(it.target, app.ctx.rarity, langT)) pool.push({ text: c.text, categories: it.categories });
           }
           const len = LG.text.charLength(blank.text);
-          const line = (fill) => h('p', { class: 'sentence', lang: langT }, sentence(item.target, langT, (t) => {
+          const line = (fill) => h('p', { class: 'sentence', lang: langT, 'data-copy': true }, sentence(item.target, langT, (t) => {
             if (t.index !== blank.index) return t.text;
             return fill ? h('strong', { class: 'word-answer' }, t.text)
               : h('span', { class: 'blank', style: 'width:' + (len + 1) + 'ch', 'aria-label': 'blank, ' + len + ' letters' }, ' ');
@@ -98,14 +98,14 @@
           const cased = (w) => LG.text.matchCase(w, caps ? 'A' : 'a', langT);
           return {
             answer: cased(blank.text), lang: langT, pool: pool.map((p) => ({ text: cased(p.text), categories: p.categories })), categories: item.categories, sentence: true,
-            clue: h('p', { class: 'clue muted', lang: langS }, item.source), body: line(false), solved: line(true),
+            clue: h('p', { class: 'clue muted', lang: langS, 'data-copy': true }, item.source), body: line(false), solved: line(true),
           };
         }
         return {
           own, answer: s2t ? item.target : item.source, lang: s2t ? langT : langS, categories: item.categories, sentence: false,
           pool: app.ctx.items.filter((it) => it.id !== id && (whole || app.ctx.kinds.get(it.id) !== 'sentence'))
             .map((it) => ({ text: s2t ? it.target : it.source, categories: it.categories })),
-          body: h('p', { class: 'sentence', lang: s2t ? langS : langT }, s2t ? item.source : item.target),
+          body: h('p', { class: 'sentence', lang: s2t ? langS : langT, 'data-copy': true }, s2t ? item.source : item.target),
         };
       }
 
@@ -187,8 +187,8 @@
         shownId = id;
         round.seen.add(id);
         if (revisit && v.picked !== undefined) v.open = true; // an answered word can be answered again
-        const buttons = v.options.map((text, i) => h('button', { class: 'btn choice', type: 'button', lang: q.lang, onclick: () => choose(i) },
-          h('span', { class: 'choice-key', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 'choice-text' }, text)));
+        const buttons = v.options.map((text, i) => h('button', { class: 'btn choice', type: 'button', lang: q.lang, 'data-copy': true, onclick: () => choose(i) },
+          h('span', { class: 'choice-key', 'aria-hidden': 'true', 'data-copy-skip': true }, String(i + 1)), h('span', { class: 'choice-text' }, text)));
         const card = h('div', { class: 'card fb mc' }, q.clue || null, q.body);
         const choices = h('div', { class: 'choices', role: 'group', 'aria-label': 'Answer options' }, buttons);
         const foot = h('div', { class: 'stack' });
@@ -207,9 +207,12 @@
           card.classList.toggle('fb-ok', answered && v.result === 'correct');
           card.classList.toggle('fb-bad', answered && v.result === 'wrong');
           if (answered && q.solved) card.lastChild.replaceWith(q.solved.cloneNode(true));
+          // Copy with translation: a sentence question shows both lines; a word question shows both once answered.
+          if (q.sentence) LG.copyui.pair(card.firstChild, card.lastChild);
+          else if (answered) LG.copyui.pair(card.lastChild, buttons[v.correctIdx]);
           clear(foot).append(
             answered ? h('p', { class: 'fb-msg fb-text-' + v.result, role: 'status' },
-              v.result === 'correct' ? 'Correct' : ['Answer: ', h('strong', { lang: q.lang }, q.answer)],
+              v.result === 'correct' ? 'Correct' : ['Answer: ', h('strong', { lang: q.lang, 'data-copy': true }, q.answer)],
               v.xp ? h('span', { class: 'muted' }, '  +' + v.xp + ' XP') : null) : '',
             h('div', { class: 'btn-row' }, star));
           clear(navHolder).append(LG.screens.cloze.navRow({

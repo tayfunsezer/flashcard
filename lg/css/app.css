@@ -540,3 +540,20 @@ input.gap-input.fb-bad { border-bottom-color: var(--bad); background: color-mix(
 .tr-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
 .tr-result { min-height: 3rem; }
 .tr-out { font-size: 1.25rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+
+/* Copy menu in the games (spec 2026-12-14-copy-menu-design.md). Only marked texts and inputs are selectable there. */
+.copy-area { -webkit-user-select: none; user-select: none; }
+.copy-area [data-copy], .copy-area [data-copy] *, .copy-area input, .copy-area textarea { -webkit-user-select: text; user-select: text; }
+.copy-area [data-copy-skip] { -webkit-user-select: none; user-select: none; }
+body.copy-dragging [data-copy]:not(.copy-active), body.copy-dragging [data-copy]:not(.copy-active) * { -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) {
+  .copy-area [data-copy], .copy-area [data-copy] * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+.copy-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; max-width: min(320px, calc(100vw - 8px)); padding: 4px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+.copy-menu button { font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; padding: 8px 10px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.copy-menu button:hover, .copy-menu button:focus { background: var(--surface-2); outline: none; }
+.copy-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.copy-toast { position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 6px 14px; border-radius: var(--radius);
+  background: var(--text); color: var(--bg); font-size: 0.875rem; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.copy-toast.show { opacity: 1; }

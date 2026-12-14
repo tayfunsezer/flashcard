@@ -15,7 +15,7 @@
       const letters = LG.words.specialLetters(app.ctx.items, lang);
       const round = { correct: 0, almost: 0, wrong: 0, touched: [], seen: new Set() };
       const track = C.roundTracker('focus', ids);
-      const screen = h('div', { class: 'screen' });
+      const screen = h('div', { class: 'screen copy-area' });
       root.append(screen);
       let onEnter = null;
       let shownId = null;
@@ -141,12 +141,13 @@
 
       // Each gap sits in a wrapper so the correction can appear beside it after Submit.
       const slots = gaps.map((g, i) => h('span', { class: 'gap-slot' }, inputs[i]));
-      const card = h('div', { class: 'card fb cloze cloze-focus' },
-        h('p', { class: 'clue muted', lang: LG.app.ctx.langSource }, item.source),
-        h('p', { class: 'sentence', lang }, C.sentence(item.target, lang, (t) => {
-          const i = gaps.findIndex((g) => g.index === t.index);
-          return i < 0 ? t.text : slots[i];
-        })));
+      const clue = h('p', { class: 'clue muted', lang: LG.app.ctx.langSource, 'data-copy': true }, item.source);
+      const line = h('p', { class: 'sentence', lang, 'data-copy': true }, C.sentence(item.target, lang, (t) => {
+        const i = gaps.findIndex((g) => g.index === t.index);
+        return i < 0 ? t.text : slots[i];
+      }));
+      LG.copyui.pair(clue, line);
+      const card = h('div', { class: 'card fb cloze cloze-focus' }, clue, line);
       const controls = h('div', { class: 'stack' },
         h('div', { class: 'btn-row' },
           h('button', { class: 'btn btn-primary enter-target', type: 'button', onclick: () => submit() }, 'Submit'),
@@ -185,7 +186,7 @@
         const next = h('button', { class: 'btn btn-primary enter-target', type: 'button', onclick: () => opts.onNext() }, 'Next');
         const msg = h('p', { class: 'fb-msg fb-text-' + verdict, role: 'status' },
           verdict === 'correct' ? 'Correct' : verdict === 'almost' ? 'Almost — mind the accents: ' : 'Answer: ',
-          verdict === 'correct' ? null : h('strong', { lang }, item.target));
+          verdict === 'correct' ? null : h('strong', { lang, 'data-copy': true }, item.target));
         clear(controls).append(msg, h('div', { class: 'pin-row small' }, LG.speech.button(() => item.target)), h('div', { class: 'btn-row' }, next));
         opts.rerenderHeader();
         next.focus();

@@ -233,7 +233,7 @@
       const letters = LG.words.specialLetters(app.ctx.items, lang);
       const round = { combo: 0, xp: 0, correct: 0, almost: 0, wrong: 0, from: new Map(), touched: [], unmarked: new Set(), seen: new Set() };
       const track = roundTracker(mode, ids);
-      const screen = h('div', { class: 'screen' });
+      const screen = h('div', { class: 'screen copy-area' });
       root.append(screen);
       let onEnter = null;
       let shownId = null;
@@ -363,17 +363,17 @@
             onmousedown: (e) => e.preventDefault(), onclick: () => insert(ch) }, ch))) : null;
 
         const answerLine = whole
-          ? h('p', { class: 'sentence', lang }, h('span', { class: 'blank',
+          ? h('p', { class: 'sentence', lang, 'data-copy': true }, h('span', { class: 'blank',
             style: 'width:' + Math.min(LG.text.charLength(required) + 1, 40) + 'ch', 'aria-label': 'blank, whole expression' }, ' '))
-          : h('p', { class: 'sentence', lang }, sentence(item.target, lang, (t) => {
+          : h('p', { class: 'sentence', lang, 'data-copy': true }, sentence(item.target, lang, (t) => {
             const b = blanks.find((x) => x.index === t.index);
             if (!b) return t.text;
             const len = LG.text.charLength(b.text);
             return h('span', { class: 'blank', style: 'width:' + (len + 1) + 'ch', 'aria-label': 'blank, ' + len + ' letters' }, ' ');
           }));
-        const card = h('div', { class: 'card fb cloze' },
-          h('p', { class: 'clue muted', lang: app.ctx.langSource }, item.source),
-          answerLine);
+        const clue = h('p', { class: 'clue muted', lang: app.ctx.langSource, 'data-copy': true }, item.source);
+        const card = h('div', { class: 'card fb cloze' }, clue, answerLine);
+        if (!whole) LG.copyui.pair(clue, answerLine); // a whole-expression blank has no text to pair yet
         const controls = h('div', { class: 'stack' },
           h('div', { class: 'cloze-field' }, input),
           h('div', { class: 'btn-row' },
@@ -438,7 +438,8 @@
           const next = h('button', { class: 'btn btn-primary enter-target', type: 'button', onclick: () => prompt() }, 'Next');
           const pinBox = h('div', { class: 'pin-row small' });
           const star = starButton(id, (_, now) => { if (now) round.unmarked.add(id); });
-          const answered = h('p', { class: 'sentence', lang });
+          const answered = h('p', { class: 'sentence', lang, 'data-copy': true });
+          LG.copyui.pair(clue, answered);
           // Remembers an item that was unmarked before this change: if it ends marked, it was marked this round.
           const noteUnmarked = () => { if (!LG.play.isMarked(app.state.progress[id])) round.unmarked.add(id); };
           const drawSentence = () => {
@@ -449,8 +450,15 @@
               const cls = ['word'];
               if (blanks.some((b) => b.index === t.index)) cls.push('word-answer');
               if (pinKeys.has(LG.text.lower(t.text, lang))) cls.push('word-pinned');
-              return h('button', { class: cls.join(' '), type: 'button', title: 'Blank this word next time (click more words to blank an expression)',
-                onclick: () => { noteUnmarked(); app.setState(LG.play.togglePinWord(app.state, id, t.text, tokens, lang)); drawSentence(); star.sync(); } }, t.text);
+              // A span, not a button, so that part of the sentence can be drag-selected.
+              const toggle = () => { noteUnmarked(); app.setState(LG.play.togglePinWord(app.state, id, t.text, tokens, lang)); drawSentence(); star.sync(); };
+              return h('span', { class: cls.join(' '), role: 'button', tabindex: '0', title: 'Blank this word next time (click more words to blank an expression)',
+                onclick: toggle, onkeydown: (e) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                  e.preventDefault();
+                  e.stopPropagation(); // Enter must not also press Next
+                  toggle();
+                } }, t.text);
             }));
             clear(pinBox).append(...(pin.length
               ? [h('span', null, 'Pinned: ', h('strong', { lang }, pinLabel(pin, tokens))),
@@ -462,7 +470,7 @@
           answerLine.replaceWith(answered);
           card.classList.add(FB_CLASS[result]);
           const msg = h('p', { class: 'fb-msg fb-text-' + result, role: 'status' },
-            MESSAGES[result], result === 'correct' ? null : h('strong', { lang }, expected),
+            MESSAGES[result], result === 'correct' ? null : h('strong', { lang, 'data-copy': true }, expected),
             xp ? h('span', { class: 'muted' }, '  +' + xp + ' XP') : null);
           const typedLine = typed && result !== 'correct' ? h('p', { class: 'typed small muted' }, 'You typed: ', typedWords(typed)) : null;
           clear(controls).append(msg, typedLine || '', h('div', { class: 'pin-row small' }, pinBox, star, LG.speech.button(() => item.target)), h('div', { class: 'btn-row' }, next));

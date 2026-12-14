@@ -86,6 +86,9 @@ Home → **Translate** (or the **Translate** link on the Load screen, which work
 
 The translations come from MyMemory (api.mymemory.translated.net): free, no account or key, nothing about you is sent, only the text and the two languages. Limits: about 500 bytes per lookup (roughly 250 Polish letters) and a daily quota for anonymous use (a few thousand characters); when it runs out the screen says so and the Google link still works. It does not translate while you type, so the quota is spent only when you press Translate. Your last language pair and up to 200 recent lookups are kept in this browser (local storage key `lg.translate`, not in the progress backup), so a repeated lookup is instant and uses no quota. Translate is practice-only: no XP, boxes or marks. Quality is best for common words and short phrases.
 
+### Copy text from a game
+In Pair Match, Multiple Choice, Cloze and Flashcards, **right-click** (long-press on a phone) a word, tile, option or sentence: copy the word, the whole text, or the text with its translation (once both are on screen), or open it in Google Translate, Wiktionary or Claude. **Drag** across part of a sentence to copy only that part. **Cmd/Ctrl + C** with nothing selected copies the text under the mouse. Shift + right-click gives the browser's own menu.
+
 ### File format
 
 Columns are read by position, the header row is ignored:
