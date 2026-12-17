@@ -98,9 +98,11 @@
   function pin(el, id, item, lang) {
     const app = LG.app;
     const tokens = LG.text.tokenize(textOf(el), lang);
+    const before = LG.words.pinWords((app.state.progress[id] || {}).pin).length;
     app.setState(item.on ? LG.play.removePins(app.state, id, item.words, lang) : LG.play.addPins(app.state, id, item.words, tokens, lang));
     if (el.pinRedraw) el.pinRedraw();
-    toast(item.on ? 'Unpinned' : 'Pinned');
+    const after = LG.words.pinWords((app.state.progress[id] || {}).pin).length;
+    toast(item.on ? 'Unpinned' : after === before ? 'Select whole words to pin' : 'Pinned');
   }
 
   function close() {

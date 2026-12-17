@@ -27,7 +27,7 @@
       // Whole-expression Cloze: the misses get their own headed group with names that say what you type (spec 2026-12-06-cloze-summary-buttons).
       const whole = p.game === 'cloze' && !pinnedRound && app.state.settings.ask === 'whole';
       const practiceGame = playable(p.game, practiceList) ? p.game : 'flashcards';
-      const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: picked ? 'picked' : 'review' }, game === p.game ? p.extra : null));
+      const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: pinnedRound ? 'pinned' : picked ? 'picked' : 'review' }, game === p.game ? p.extra : null));
       const eligibleMarked = () => {
         const f = app.filters;
         const pool = LG.words.filterItems(app.ctx.items, { dateFrom: f.dateFrom || null, dateTo: f.dateTo || null, categories: f.categories });

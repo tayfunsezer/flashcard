@@ -268,6 +268,12 @@
     T.eq(st.progress.a.star, true);
     T.eq(P.addPins(st, 'a', ['się'], toks(SENT), 'pl').progress.a.pin, ['się', 'boję']);
   });
+  T.test('addPins ignores words that are not whole words of the sentence (part-of-word selection)', () => {
+    const st = P.addPins(S.defaultState(), 'a', ['ję', 'cie'], toks(SENT), 'pl');
+    T.eq([st.progress.a && st.progress.a.pin, st.progress.a && st.progress.a.star], [undefined, undefined]);
+    const mixed = P.addPins(S.defaultState(), 'a', ['ję', 'boję'], toks(SENT), 'pl');
+    T.eq(mixed.progress.a.pin, ['boję']);
+  });
   T.test('addPins with a word that occurs twice pins it once', () => {
     const s2 = 'się boję, że się boję';
     let st = P.addPins(S.defaultState(), 'a', ['się'], toks(s2), 'pl');

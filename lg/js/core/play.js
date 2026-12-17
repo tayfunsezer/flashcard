@@ -123,7 +123,9 @@
   // Pins a group of words of one sentence (Flashcards menu): each new word goes in sentence order, the item is starred.
   function addPins(state, itemId, words, sentenceTokens, lang) {
     let st = state;
+    const inSentence = new Set(sentenceTokens.map((t) => LG.text.lower(t.text, lang)));
     for (const w of words) {
+      if (!inSentence.has(LG.text.lower(w, lang))) continue; // a part-of-word selection is not a word of the sentence
       const cur = LG.words.pinWords((st.progress[itemId] || {}).pin).map((x) => LG.text.lower(x, lang));
       if (!cur.includes(LG.text.lower(w, lang))) st = togglePinWord(st, itemId, w, sentenceTokens, lang);
     }
