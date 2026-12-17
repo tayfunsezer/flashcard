@@ -66,4 +66,9 @@
     T.eq(by(M.items(Object.assign({ word: 'boję' }, sentence, { pinnable: false })), 'pin'), undefined);
     T.eq(by(M.items(sentence), 'pin'), undefined);
   });
+  T.test('copymenu: a short phrase of two or three words can be pinned too', () => {
+    const list = M.items({ text: 'Ani posmakował makowiec.', lang: 'pl', otherLang: 'en', pinnable: true, word: 'posmakował' });
+    T.eq([by(list, 'pin').label, by(list, 'pin').words], ['Pin "posmakował" for Cloze', ['posmakował']]);
+    T.eq(by(M.items({ text: 'Ani makowiec', lang: 'pl', pinnable: true, word: 'makowiec' }), 'pin').words, ['makowiec']);
+  });
 })();

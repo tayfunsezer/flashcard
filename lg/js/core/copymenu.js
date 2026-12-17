@@ -16,7 +16,7 @@
     const under = !sel && count(all) > 1 ? clean(word) : '';
     const out = [];
     // Pin for Cloze (Flashcards only): the dragged words as one group, else the word under the pointer.
-    if (pinnable && LG.words.kindOf(all, from) === 'sentence') {
+    if (pinnable && count(all) > 1) {
       const words = sel ? LG.text.tokenize(sel, from).map((t) => t.text) : under ? [under] : [];
       if (words.length) {
         const have = new Set((pinned || []).map((w) => LG.text.lower(w, from)));
