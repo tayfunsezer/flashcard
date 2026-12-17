@@ -64,6 +64,12 @@
       const againBtn = p.mode === 'study' || (focus && !stillWeak.length) ? null
         : h('button', { class: focus ? 'btn btn-primary' : mainCls, type: 'button', onclick: p.again },
           focus ? 'Fix the missed words again (' + stillWeak.length + ')' : whole ? 'New round' : 'Play again');
+      // After Flashcards: drill the words pinned there (and in Cloze) in a Cloze round of their own.
+      const pinnedIds = p.game === 'flashcards' && !pinnedRound ? app.roundIds('cloze', 'pinned') : [];
+      const pinnedBtn = pinnedIds.length
+        ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('cloze', { ids: app.roundIds('cloze', 'pinned'), mode: 'pinned' }) },
+          'Drill pinned words (' + pinnedIds.length + ')')
+        : null;
       const missBtns = whole && focus ? [againBtn] : [weakBtn, retypeBtn, flashBtn];
       const nextBtns = [
         p.mode === 'leitner'
@@ -71,7 +77,8 @@
           : studyOpen
           ? h('button', { class: mainCls, type: 'button', onclick: p.again }, 'Continue set (' + set.done.length + '/' + set.total + ')')
           : whole && focus ? null : againBtn,
-        focus ? null : picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
+        pinnedBtn,
+        focus || pinnedRound ? null : picked ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('picker') }, 'Back to picker') : markedBtn,
         h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Home')];
       const row = (btns) => h('div', { class: 'btn-row summary-actions' }, ...btns);
       const heading = (text) => h('p', { class: 'muted small summary-heading' }, text);

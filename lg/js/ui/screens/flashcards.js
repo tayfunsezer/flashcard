@@ -174,7 +174,28 @@
         round.seen.add(id);
         const item = app.ctx.itemsById.get(id);
         const s2t = app.state.settings.direction !== 't2s';
-        const side = (text, lang, cls) => h('p', { class: 'fc-text ' + cls, lang, 'data-copy': true }, text);
+        // The learned-language text carries data-pin (the copy menu offers Pin for Cloze) and underlines the pinned words.
+        const drawPins = (el, text) => {
+          const draw = () => {
+            const pins = LG.words.pinWords((app.state.progress[id] || {}).pin);
+            const hits = pins.length ? LG.words.resolvePins(pins, LG.text.tokenize(text, langT), langT) : null;
+            el.textContent = '';
+            if (!hits) { el.append(text); return; }
+            let at = 0;
+            for (const t of hits) {
+              el.append(text.slice(at, t.index), h('span', { class: 'word-pinned' }, text.slice(t.index, t.index + t.text.length)));
+              at = t.index + t.text.length;
+            }
+            el.append(text.slice(at));
+          };
+          el.pinRedraw = draw;
+          draw();
+        };
+        const side = (text, lang, cls) => {
+          const el = h('p', { class: 'fc-text ' + cls, lang, 'data-copy': true }, text);
+          if (lang === langT) { el.setAttribute('data-pin', id); drawPins(el, text); }
+          return el;
+        };
         const front = s2t ? side(item.source, langS, 'fc-front') : side(item.target, langT, 'fc-front');
         const back = s2t ? side(item.target, langT, 'fc-back') : side(item.source, langS, 'fc-back');
 

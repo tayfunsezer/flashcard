@@ -94,6 +94,15 @@
     }
   }
 
+  // Pin (or unpin) the words of a Flashcards sentence; pinning also stars it, as in Cloze.
+  function pin(el, id, item, lang) {
+    const app = LG.app;
+    const tokens = LG.text.tokenize(textOf(el), lang);
+    app.setState(item.on ? LG.play.removePins(app.state, id, item.words, lang) : LG.play.addPins(app.state, id, item.words, tokens, lang));
+    if (el.pinRedraw) el.pinRedraw();
+    toast(item.on ? 'Unpinned' : 'Pinned');
+  }
+
   function close() {
     if (!menu) return;
     menu.remove();
@@ -104,7 +113,10 @@
     close();
     const ctx = LG.app.ctx;
     const lang = langOf(el);
+    const pinId = el.getAttribute('data-pin'); // Flashcards: the learned-language sentence can be pinned for Cloze
+    const entry = pinId && LG.app.state.progress[pinId];
     const list = LG.copymenu.items({
+      pinnable: !!pinId, pinned: LG.words.pinWords(entry && entry.pin),
       text: textOf(el), lang, word: wordAt(x, y, lang), selection: selectionIn(el),
       pair: el.copyPair && el.copyPair.isConnected ? textOf(el.copyPair) : '',
       otherLang: ctx ? (lang === ctx.langTarget ? ctx.langSource : ctx.langTarget) : '',
@@ -117,6 +129,7 @@
       menu.append(h('button', { type: 'button', role: 'menuitem', tabindex: '-1', onclick: () => {
         close();
         if (item.url) window.open(item.url, '_blank', 'noopener');
+        else if (item.id === 'pin') pin(el, pinId, item, lang);
         else copy(item.value);
       } }, item.label));
     }
