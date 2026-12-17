@@ -6,7 +6,7 @@
 
   // text: the whole tile/option/sentence; word: the word under the pointer; selection: dragged part;
   // pair: its translation when that is on screen too; otherLang: where Google Translate goes.
-  function items({ text, lang, word, selection, pair, otherLang }) {
+  function items({ text, lang, word, selection, pair, otherLang, pinnable, pinned }) {
     const all = clean(text);
     if (!all) return [];
     const from = primary(lang);
@@ -15,6 +15,17 @@
     const count = (s) => LG.text.tokenize(s, from).length;
     const under = !sel && count(all) > 1 ? clean(word) : '';
     const out = [];
+    // Pin for Cloze (Flashcards only): the dragged words as one group, else the word under the pointer.
+    if (pinnable && LG.words.kindOf(all, from) === 'sentence') {
+      const words = sel ? LG.text.tokenize(sel, from).map((t) => t.text) : under ? [under] : [];
+      if (words.length) {
+        const have = new Set((pinned || []).map((w) => LG.text.lower(w, from)));
+        const on = words.every((w) => have.has(LG.text.lower(w, from)));
+        const shown = words.join(' ');
+        const x = shown.length > 30 ? shown.slice(0, 29) + '\u2026' : shown;
+        out.push({ id: 'pin', label: on ? 'Unpin "' + x + '"' : 'Pin "' + x + '" for Cloze', words, on });
+      }
+    }
     if (sel) out.push({ id: 'selection', label: 'Copy selection', value: sel });
     if (under) out.push({ id: 'word', label: 'Copy "' + under + '"', value: under });
     out.push({ id: 'text', label: LG.words.kindOf(all, from) === 'sentence' ? 'Copy sentence' : 'Copy text', value: all });

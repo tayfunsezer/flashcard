@@ -259,4 +259,34 @@
     const st = P.addWeak(P.addWeak(S.defaultState(), 'c', ['x']), 'a', ['y']);
     T.eq(P.weakIds(['a', 'b', 'c'], st.progress), ['a', 'c']);
   });
+
+  const SENT = 'Ja się boję ciemności';
+  const toks = (s) => LG.text.tokenize(s, 'pl');
+  T.test('addPins pins a group in sentence order and stars; repeats change nothing', () => {
+    let st = P.addPins(S.defaultState(), 'a', ['boję', 'się'], toks(SENT), 'pl');
+    T.eq(st.progress.a.pin, ['się', 'boję']);
+    T.eq(st.progress.a.star, true);
+    T.eq(P.addPins(st, 'a', ['się'], toks(SENT), 'pl').progress.a.pin, ['się', 'boję']);
+  });
+  T.test('addPins with a word that occurs twice pins it once', () => {
+    const s2 = 'się boję, że się boję';
+    let st = P.addPins(S.defaultState(), 'a', ['się'], toks(s2), 'pl');
+    st = P.addPins(st, 'a', ['się'], toks(s2), 'pl');
+    T.eq(st.progress.a.pin, ['się']);
+    T.eq(P.removePins(st, 'a', ['się'], 'pl').progress.a.pin, null);
+  });
+  T.test('removePins removes only those words, last one gives null, star stays', () => {
+    let st = P.addPins(S.defaultState(), 'a', ['się', 'boję'], toks(SENT), 'pl');
+    st = P.removePins(st, 'a', ['Się'], 'pl');
+    T.eq(st.progress.a.pin, ['boję']);
+    st = P.removePins(st, 'a', ['boję'], 'pl');
+    T.eq([st.progress.a.pin, st.progress.a.star], [null, true]);
+  });
+  T.test('pinnedIds keeps ids with a pin, in input order; clearPins nulls pins and keeps stars', () => {
+    let st = P.addPins(P.addPins(S.defaultState(), 'c', ['się'], toks(SENT), 'pl'), 'a', ['boję'], toks(SENT), 'pl');
+    T.eq(P.pinnedIds(['a', 'b', 'c'], st.progress), ['a', 'c']);
+    st = P.clearPins(st, ['a', 'c']);
+    T.eq(P.pinnedIds(['a', 'b', 'c'], st.progress), []);
+    T.eq([st.progress.a.star, st.progress.c.star], [true, true]);
+  });
 })();

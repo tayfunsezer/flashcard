@@ -45,4 +45,25 @@
     T.eq(by(M.items({ text: 'dom', lang: 'pl' }), 'google'), undefined);
     T.eq(M.items({ text: '   ', lang: 'pl' }), []);
   });
+
+  const sentence = { text: 'Ja się boję ciemności', lang: 'pl', otherLang: 'tr', pinnable: true };
+  T.test('copymenu: pin item comes first for the word under the pointer', () => {
+    const list = M.items(Object.assign({ word: 'boję' }, sentence));
+    T.eq(ids(list)[0], 'pin');
+    T.eq([by(list, 'pin').label, by(list, 'pin').words, by(list, 'pin').on], ['Pin "boję" for Cloze', ['boję'], false]);
+  });
+  T.test('copymenu: pin item reads Unpin when every target word is already pinned', () => {
+    const list = M.items(Object.assign({ word: 'boję', pinned: ['Boję'] }, sentence));
+    T.eq([by(list, 'pin').label, by(list, 'pin').on], ['Unpin "boję"', true]);
+  });
+  T.test('copymenu: a selection pins its words as one group, punctuation dropped', () => {
+    const list = M.items(Object.assign({ selection: 'się, boję!' }, sentence));
+    T.eq(by(list, 'pin').words, ['się', 'boję']);
+    T.eq(by(list, 'pin').label, 'Pin "się boję" for Cloze');
+  });
+  T.test('copymenu: no pin item for a single word, when not pinnable, or with no target word', () => {
+    T.eq(by(M.items({ text: 'zapomnieć', lang: 'pl', pinnable: true }), 'pin'), undefined);
+    T.eq(by(M.items(Object.assign({ word: 'boję' }, sentence, { pinnable: false })), 'pin'), undefined);
+    T.eq(by(M.items(sentence), 'pin'), undefined);
+  });
 })();

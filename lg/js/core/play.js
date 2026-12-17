@@ -120,6 +120,33 @@
     return starred(setPin(state, itemId, order.map((o) => o.w)));
   }
 
+  // Pins a group of words of one sentence (Flashcards menu): each new word goes in sentence order, the item is starred.
+  function addPins(state, itemId, words, sentenceTokens, lang) {
+    let st = state;
+    for (const w of words) {
+      const cur = LG.words.pinWords((st.progress[itemId] || {}).pin).map((x) => LG.text.lower(x, lang));
+      if (!cur.includes(LG.text.lower(w, lang))) st = togglePinWord(st, itemId, w, sentenceTokens, lang);
+    }
+    return st;
+  }
+
+  // Unpins those words only; the star stays.
+  function removePins(state, itemId, words, lang) {
+    const drop = new Set(words.map((w) => LG.text.lower(w, lang)));
+    const cur = LG.words.pinWords((state.progress[itemId] || {}).pin);
+    return setPin(state, itemId, cur.filter((w) => !drop.has(LG.text.lower(w, lang))));
+  }
+
+  // Ids that have pinned words, in the order given.
+  function pinnedIds(ids, progress) {
+    return ids.filter((id) => LG.words.pinWords((progress[id] || {}).pin).length > 0);
+  }
+
+  // Clears every pin of these items; stars stay.
+  function clearPins(state, ids) {
+    return ids.reduce((st, id) => (st.progress[id] ? setPin(st, id, null) : st), state);
+  }
+
   function setStar(state, itemId, on) {
     return patchEntry(state, itemId, () => ({ star: !!on }));
   }
@@ -235,5 +262,5 @@
     return verb + ' ' + words(total) + (retype ? ': ' : ' — ') + missedCount + ' missed, ' + markedCount + ' marked';
   }
 
-  LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, addWeak, clearWeak, weakIds, setStar, toggleStar, MAX_HINT, hintOf, setHint, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
+  LG.play = { isMarked, markedIds, practiceIds, practiceLabel, answerPrompt, reanswerPrompt, matchBoard, completeRound, finishDaily, setPin, togglePinWord, addPins, removePins, pinnedIds, clearPins, addWeak, clearWeak, weakIds, setStar, toggleStar, MAX_HINT, hintOf, setHint, clearStars, advanceRotation, eligibleIds, practiceAnswer, startRound, boards, remapBoards, mcEligibleIds, MC_OPTIONS: OPTIONS };
 })(globalThis.LG = globalThis.LG || {});
