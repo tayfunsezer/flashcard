@@ -13,7 +13,8 @@
       const app = LG.app;
       const set = app.state.studySet;
       const focus = p.mode === 'focus'; // Cloze missed-words round
-      const picked = p.mode === 'picked' || focus; // practice-only round (row picker or missed words): nothing counted
+      const pinnedRound = p.mode === 'pinned';
+      const picked = p.mode === 'picked' || focus || pinnedRound; // practice-only round (row picker or missed words): nothing counted
       const studyOpen = p.mode === 'study' && set && set.game === p.game;
       const lv = LG.rewards.levelInfo(app.state.xp);
       const moved = (p.moved || []).filter((m) => app.ctx.itemsById.has(m.id));
@@ -24,7 +25,7 @@
       const marked = (p.marked || []).filter((id) => app.ctx.itemsById.has(id));
       const practiceList = focus ? [] : LG.play.practiceIds(missed, marked);
       // Whole-expression Cloze: the misses get their own headed group with names that say what you type (spec 2026-12-06-cloze-summary-buttons).
-      const whole = p.game === 'cloze' && app.state.settings.ask === 'whole';
+      const whole = p.game === 'cloze' && !pinnedRound && app.state.settings.ask === 'whole';
       const practiceGame = playable(p.game, practiceList) ? p.game : 'flashcards';
       const practice = (game) => () => app.go(game, Object.assign({ ids: LG.play.startRound(practiceList), mode: picked ? 'picked' : 'review' }, game === p.game ? p.extra : null));
       const eligibleMarked = () => {
@@ -45,7 +46,7 @@
       refreshMarked();
       const seen = (p.seen || []).filter((id) => app.ctx.itemsById.has(id));
       // Whole-sentence Cloze: sentences from this round that still have missed words get their own focus round.
-      const weak = p.game === 'cloze' && !focus && app.state.settings.ask === 'whole' ? LG.play.weakIds(seen, app.state.progress) : [];
+      const weak = p.game === 'cloze' && !focus && !pinnedRound && app.state.settings.ask === 'whole' ? LG.play.weakIds(seen, app.state.progress) : [];
       const stillWeak = focus ? LG.play.weakIds(seen, app.state.progress) : [];
       const weakBtn = weak.length
         ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' }) },

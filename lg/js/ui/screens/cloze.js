@@ -40,7 +40,7 @@
   // Study mode keeps the LG.study queue (which already re-queues misses); every answer counts there, as before.
   function roundTracker(mode, ids) {
     const study = mode === 'study';
-    const practice = mode === 'picked' || mode === 'focus';
+    const practice = mode === 'picked' || mode === 'focus' || mode === 'pinned';
     let r = LG.round.create(study ? [] : ids);
     const studyFirst = new Map();
     const kept = new Map();
@@ -303,7 +303,8 @@
 
       function prompt() {
         let id, item, blanks;
-        const whole = app.state.settings.ask === 'whole';
+        // A pinned round blanks the pinned words even when Home asks for whole expressions.
+        const whole = app.state.settings.ask === 'whole' && mode !== 'pinned';
         for (;;) {
           id = nextId();
           if (!id) return finish();
