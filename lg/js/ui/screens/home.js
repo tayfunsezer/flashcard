@@ -11,7 +11,7 @@
   const ui = { mode: 'review', by: 'category', value: '', aspectOpen: false, focus: false, retry: 'gaps', clozeOpen: false };
 
   // Missed-words Cloze rounds: whole-expression, not Study. ui.focus is session-only.
-  function focusAvailable() { return LG.app.state.settings.ask === 'whole' && ui.mode !== 'study'; }
+  function focusAvailable() { return LG.app.state.settings.ask === 'whole' && ui.mode !== 'study' && ui.mode !== 'pinned'; }
   function focusIds(pool) {
     const app = LG.app;
     return LG.play.weakIds(LG.play.eligibleIds(pool, 'cloze', app.ctx.langTarget, app.ctx.mcIds), app.state.progress);
@@ -34,12 +34,15 @@
     if (game === 'mc' && app.ctx.mcIds.size < LG.play.MC_OPTIONS) return { ids, reason: app.state.settings.ask === 'whole' ? 'Needs at least 4 different answers in the file' : 'Needs at least 4 terms, or sentences with 4 different words, in the file' };
     if (ui.mode === 'study') return { ids, reason: null };
     const usable = ui.mode === 'revenge' ? LG.schedule.revengeIds(ids, app.state.progress)
-      : ui.mode === 'marked' ? LG.play.markedIds(ids, app.state.progress) : ids;
+      : ui.mode === 'marked' ? LG.play.markedIds(ids, app.state.progress)
+        : ui.mode === 'pinned' ? (game === 'cloze' ? LG.play.pinnedIds(ids, app.state.progress) : []) : ids;
     let reason = null;
     if (game === 'mc' && ids.length < 4) reason = 'Needs at least 4 items in the filters';
     else if (ids.length < 1) reason = 'No items match the filters';
     else if (ui.mode === 'revenge' && usable.length < 1) reason = 'Revenge pile is empty for this game';
     else if (ui.mode === 'marked' && usable.length < 1) reason = 'No marked items for this game';
+    else if (ui.mode === 'pinned' && game !== 'cloze') reason = 'Pinned words are drilled in Cloze';
+    else if (ui.mode === 'pinned' && usable.length < 1) reason = 'No pinned sentences match the filters';
     return { ids: usable, reason };
   }
 
@@ -49,7 +52,7 @@
     const app = LG.app;
     const ids = LG.play.eligibleIds(pool, 'aspect', app.ctx.langTarget, app.ctx.mcIds, app.ctx.aspectIds);
     if (app.ctx.aspectIds.size === 0) return { ids: [], reason: 'No verb pairs in this set' };
-    if (ui.mode === 'revenge' || ui.mode === 'study') return { ids: [], reason: 'Practice only, use Review or Marked' };
+    if (ui.mode === 'revenge' || ui.mode === 'study' || ui.mode === 'pinned') return { ids: [], reason: 'Practice only, use Review or Marked' };
     if (ui.mode === 'marked') {
       const marked = LG.play.markedIds(ids, app.state.progress);
       return { ids: marked, reason: marked.length ? null : 'No marked pairs' };
@@ -80,7 +83,7 @@
     }
     const { ids } = availability(game, filteredItems());
     // No cap: every usable id, due words included first, in a fresh random order each Start.
-    const round = ui.mode === 'revenge' || ui.mode === 'marked' ? ids : LG.schedule.buildReviewRound(ids, app.state.progress, Date.now(), Infinity);
+    const round = ui.mode === 'revenge' || ui.mode === 'marked' || ui.mode === 'pinned' ? ids : LG.schedule.buildReviewRound(ids, app.state.progress, Date.now(), Infinity);
     const params = { ids: LG.play.startRound(round), mode: ui.mode };
     if (game === 'cloze') params.retry = ui.retry;
     app.go(game, params);
@@ -103,6 +106,11 @@
     if (!n || !window.confirm('Remove the star from all ' + n + ' marked items?')) return;
     app.setState(LG.play.clearStars(app.state, app.ctx.items.map((it) => it.id)));
     app.refresh();
+  }
+
+  function pinnedCount() {
+    const app = LG.app;
+    return LG.play.pinnedIds(app.ctx.items.map((it) => it.id), app.state.progress).length;
   }
 
   function markedButtons() {
@@ -197,17 +205,21 @@
       const revengeIdsFor = (g) => LG.schedule.revengeIds(LG.play.eligibleIds(pool, g, app.ctx.langTarget, app.ctx.mcIds), app.state.progress);
       const revengeTotal = ui.mode === 'revenge'
         ? LG.schedule.revengeIds(pool.map((it) => it.id), app.state.progress).length : 0;
+      const pinnedTotal = ui.mode === 'pinned'
+        ? LG.play.pinnedIds(pool.map((it) => it.id), app.state.progress).length : 0;
       const markedTotal = ui.mode === 'marked'
         ? LG.play.markedIds(pool.map((it) => it.id), app.state.progress).length : 0;
       const modeNote = {
         review: 'Review: every word that matches your filters — due words first, shuffled.',
         revenge: 'Revenge pile: words you answered wrong — ' + revengeTotal + ' right now. Answer them right to clear them.',
         marked: 'Marked words: items you starred — ' + markedTotal + ' right now.',
+        pinned: 'Pinned words: sentences with words you pinned in Flashcards, drilled in Cloze — ' + pinnedTotal + ' right now. Practice only.',
         study: 'Study set: every word in one category or date, until you get each one right.',
       }[ui.mode];
       const revengeEmpty = ui.mode === 'revenge' && app.GAMES.every((g) => revengeIdsFor(g).length === 0);
 
       const markedEmpty = ui.mode === 'marked' && markedTotal === 0;
+      const pinnedEmpty = ui.mode === 'pinned' && pinnedTotal === 0;
 
       const studyLine = ui.mode === 'study' && ui.value
         ? h('p', { class: 'study-line' },
@@ -215,11 +227,13 @@
           ' (' + pool.length + (pool.length === 1 ? ' word' : ' words') + ')')
         : null;
 
-      const games = revengeEmpty || markedEmpty
+      const games = revengeEmpty || markedEmpty || pinnedEmpty
         ? h('div', { class: 'empty-pile' },
           h('p', { class: 'muted' }, revengeEmpty
             ? 'Your revenge pile is empty. Words you miss in any game land here.'
-            : 'No marked words yet. Star items with ☆ in any game.'),
+            : pinnedEmpty && pinnedCount() > 0 ? 'No pinned sentences match the filters.'
+              : pinnedEmpty ? 'No pinned words yet. Right-click a word in Flashcards and choose Pin for Cloze.'
+                : 'No marked words yet. Star items with ☆ in any game.'),
           h('button', { class: 'btn btn-small', type: 'button', onclick: setMode('review') }, 'Switch to Review'))
         : h('div', { class: 'grid games' }, app.GAMES.map((g) => {
           const info = GAME_INFO[g];
@@ -233,7 +247,7 @@
               n === 0 ? null : h('span', { class: 'btn-like' }, 'Start ' + info.name));
           }
           const count = ui.mode === 'revenge' ? a.ids.length + ' in revenge pile'
-            : ui.mode === 'marked' ? a.ids.length + ' marked' : a.ids.length + ' ' + info.unit[a.ids.length === 1 ? 0 : 1];
+            : ui.mode === 'marked' ? a.ids.length + ' marked' : ui.mode === 'pinned' ? a.ids.length + ' pinned' : a.ids.length + ' ' + info.unit[a.ids.length === 1 ? 0 : 1];
           return h('button', { class: 'btn game', type: 'button', disabled: !!a.reason, onclick: () => start(g, msgBox) },
             h('strong', null, info.name),
             h('span', { class: 'muted' }, info.desc),
@@ -251,9 +265,12 @@
             radio('mode', 'review', 'Review', ui.mode === 'review', setMode('review')),
             radio('mode', 'revenge', 'Revenge pile', ui.mode === 'revenge', setMode('revenge')),
             radio('mode', 'study', 'Study set', ui.mode === 'study', setMode('study')),
-            radio('mode', 'marked', 'Marked words', ui.mode === 'marked', setMode('marked'))),
+            radio('mode', 'marked', 'Marked words', ui.mode === 'marked', setMode('marked')),
+            radio('mode', 'pinned', 'Pinned words', ui.mode === 'pinned', setMode('pinned'))),
           h('p', { class: 'muted small mode-note' }, modeNote),
           ui.mode === 'marked' ? h('div', { class: 'btn-row marked-actions' }, markedButtons()) : null,
+          ui.mode === 'pinned' ? h('div', { class: 'btn-row marked-actions' },
+            h('button', { class: 'btn btn-small manage-pinned', type: 'button', disabled: pinnedCount() === 0, onclick: () => LG.app.go('pinned') }, 'Manage pinned (' + pinnedCount() + ')')) : null,
           studyControls),
         studyLine || '', games, msgBox);
     };
