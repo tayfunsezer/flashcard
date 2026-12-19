@@ -38,8 +38,10 @@
       let onEnter = null;
       let curK = 0;
       let live = null; // patches the board on screen after a file refresh (null between boards)
+      let pauseClock = null; // stops the board timer, returns its resume (null between boards)
       const keydown = (e) => {
         if (!screen.isConnected) { document.removeEventListener('keydown', keydown); return; }
+        if (screen.querySelector('dialog[open]')) return; // keys belong to the audio panel
         // A focused button handles Enter natively.
         if (e.key !== 'Enter' || !onEnter || (e.target && e.target.tagName === 'BUTTON')) return;
         e.preventDefault();
@@ -57,6 +59,26 @@
         document.removeEventListener('keydown', keydown);
         app.go('home');
       }
+
+      // Reading settings over the running game: the same saved settings as Settings, and the board stays as it is.
+      function openAudio() {
+        const resume = pauseClock && pauseClock();
+        const dialog = h('dialog', { class: 'audio-panel stack', 'aria-label': 'Audio' },
+          h('label', { class: 'choice' },
+            h('input', { type: 'checkbox', class: 'speak-toggle', checked: app.state.settings.speakMatch,
+              onchange: (e) => app.setSettings({ speakMatch: e.target.checked }) }), 'Read tiles aloud'),
+          LG.screens.settings.voiceCard(),
+          h('div', { class: 'btn-row' },
+            h('button', { class: 'btn btn-primary', type: 'button', onclick: () => dialog.close() }, 'Close')));
+        dialog.addEventListener('close', () => {
+          dialog.remove();
+          if (resume) resume();
+        });
+        screen.append(dialog);
+        dialog.showModal();
+      }
+
+      const audioButton = () => h('button', { class: 'btn btn-small audio-btn', type: 'button', onclick: openAudio }, 'Audio');
 
       function playBoard(k) {
         const ids = boardIds(k);
@@ -92,12 +114,8 @@
         const boardLabel = study ? 'Board ' + (k + 1) : plan.length > 1 ? 'Board ' + (k + 1) + ' of ' + plan.length : null;
         clear(screen).append(
           h('div', { class: 'topbar game-head' }, h('h1', null, 'Pair Match'),
-            h('div', { class: 'btn-row' }, boardLabel ? h('span', { class: 'muted' }, boardLabel) : null, countEl, timeEl, LG.app.refreshButton(), quit)),
-          h('div', { class: 'spread' },
-            h('p', { class: 'muted small' }, 'Pick one tile from each column to make a pair.'),
-            h('label', { class: 'choice small' },
-              h('input', { type: 'checkbox', class: 'speak-toggle', checked: app.state.settings.speakMatch,
-                onchange: (e) => app.setSettings({ speakMatch: e.target.checked }) }), 'Read tiles aloud')),
+            h('div', { class: 'btn-row' }, boardLabel ? h('span', { class: 'muted' }, boardLabel) : null, countEl, timeEl, audioButton(), LG.app.refreshButton(), quit)),
+          h('p', { class: 'muted small' }, 'Pick one tile from each column to make a pair.'),
           h('div', { class: 'match-board' }, colEls));
 
         function stopTimer() {
@@ -112,6 +130,16 @@
           if (!timeEl.isConnected) return stopTimer();
           timeEl.textContent = clock(elapsed());
         }
+
+        pauseClock = () => {
+          if (!board.timer) return null; // not started: the first tap starts it
+          stopTimer();
+          const at = Date.now();
+          return () => {
+            board.startedAt += Date.now() - at;
+            board.timer = setInterval(tick, 500);
+          };
+        };
 
         function drawCount() {
           countEl.textContent = board.found + ' / ' + ids.length + ' pairs';
@@ -207,6 +235,7 @@
         function boardDone() {
           stopTimer();
           live = null;
+          pauseClock = null;
           const res = ids.length && mode !== 'picked' ? LG.play.matchBoard(app.state, { ids, missedIds: board.missed, seconds: elapsed() }, Date.now())
             : { state: app.state, xp: 0 };
           app.setState(res.state);
@@ -230,7 +259,7 @@
           + (set ? ' · set ' + set.done.length + '/' + set.total : '');
         clear(screen).append(
           h('div', { class: 'topbar game-head' }, h('h1', null, 'Pair Match'),
-            h('div', { class: 'btn-row' }, h('span', { class: 'pill' }, '+' + total.xp + ' XP'), LG.app.refreshButton(),
+            h('div', { class: 'btn-row' }, h('span', { class: 'pill' }, '+' + total.xp + ' XP'), audioButton(), LG.app.refreshButton(),
               h('button', { class: 'btn btn-small', type: 'button', onclick: home }, 'Quit'))),
           h('div', { class: 'card spread match-between', role: 'status' },
             h('div', { class: 'stack-tight' }, h('strong', null, title), h('span', { class: 'muted small' }, detail)),

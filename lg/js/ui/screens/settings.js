@@ -114,6 +114,7 @@
   }
 
   LG.screens.settings = {
+    voiceCard,
     render(root) {
       const app = LG.app;
       root.append(
