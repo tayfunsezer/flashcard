@@ -1,6 +1,6 @@
 # Cloze follows the direction toggle (design)
 
-Date: 2026-12-20. Status: waiting for the user's approval. Size: a small change.
+Date: 2026-12-20. Status: approved by the user 2026-12-20. Size: a small change.
 
 ## Intent and why
 The user reported that in Cloze, choosing Target → Source changes nothing. That was the v1 design (the toggle only drove Multiple Choice, Pair Match and Flashcards); the user expects Cloze to follow it too.
