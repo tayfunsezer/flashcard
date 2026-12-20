@@ -60,5 +60,27 @@
     return btn;
   }
 
-  LG.speech = { available, voices, preload, onVoices, hasVoice, speak, button };
+  const SVG = 'http://www.w3.org/2000/svg';
+  const watched = new Set(); // languages that have icons: html.voice-<lang> shows them
+
+  const mark = (lang) => document.documentElement.classList.toggle('voice-' + lang, hasVoice(lang));
+
+  // Small speaker button reading `text` in `lang`. One shared class per language hides every icon without a voice,
+  // so icons that are redrawn over and over need no listener of their own.
+  function icon(text, lang) {
+    if (!watched.size) onVoices(() => watched.forEach(mark));
+    watched.add(lang);
+    mark(lang);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', 'M4 9v6h4l5 4V5L8 9H4zm12-.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12');
+    svg.appendChild(path);
+    // preventDefault: an icon inside a <summary> must not fold the box
+    return h('button', { class: 'say say-' + lang, type: 'button', title: 'Listen: ' + text, 'aria-label': 'Listen: ' + text,
+      onclick: (e) => { e.preventDefault(); speak(text, lang); } }, svg);
+  }
+
+  LG.speech = { available, voices, preload, onVoices, hasVoice, speak, button, icon };
 })(globalThis.LG = globalThis.LG || {});

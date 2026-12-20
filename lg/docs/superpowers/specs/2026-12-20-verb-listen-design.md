@@ -1,6 +1,6 @@
 # Listen in Verb forms (Look up tab): design
 
-Date: 2026-12-20. Status: draft for approval. Nothing is built.
+Date: 2026-12-20. Status: approved and built.
 
 ## Intent
 The user wants to hear the verbs in Verb forms. For now: the first tab, "Look up a verb", only.

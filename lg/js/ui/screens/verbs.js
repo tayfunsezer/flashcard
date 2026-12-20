@@ -138,13 +138,16 @@
     return result;
   }
 
+  // Speaker icon for a Polish word. Always 'pl': this page opens without a loaded list.
+  const say = (text) => LG.speech.icon(text, 'pl');
+
   // The infinitive with the pattern's ending in the accent colour; a whole verb is plain.
   function bigVerb(v) {
     const p = v.pattern;
-    if (!p || !v.word.endsWith(p.ending)) return h('div', { class: 'vbig', lang: 'pl' }, h('span', { class: 'vstem' }, v.word));
+    if (!p || !v.word.endsWith(p.ending)) return h('div', { class: 'vbig', lang: 'pl' }, h('span', { class: 'vstem' }, v.word), say(v.word));
     return h('div', { class: 'vbig', lang: 'pl' },
       h('span', { class: 'vstem' }, v.word.slice(0, v.word.length - p.ending.length)),
-      h('span', { class: 'vend' }, p.ending));
+      h('span', { class: 'vend' }, p.ending), say(v.word));
   }
 
   function badge(tier) {
@@ -213,7 +216,8 @@
       if (s.exception) return h('span', { class: 'vexc' }, s.base);
       return splitNode(s);
     };
-    const out = [table(columnsFor(v, tense), rows, showCell)];
+    const sayCell = (s) => [showCell(s), say(s.base + (s.ending || ''))];
+    const out = [table(columnsFor(v, tense), rows, sayCell)];
     if (tense === 'past') out.push(h('p', { class: 'muted small' }, 'In the plural, "masculine" means a group with at least one man; "feminine" is every other group.'));
     if (v.tier === 'whole') {
       out.push(h('p', { class: 'muted small' }, 'Whole forms: no split, because no single rule covers this verb.'));
@@ -383,7 +387,7 @@
   // One verb's heading in the compare box: the verb, its badge, aspect and Wiktionary notes.
   function viewHeader(v) {
     return h('div', { class: 'stack vhead', style: 'min-width:0' },
-      h('div', { class: 'vbig sm', lang: 'pl' }, v.word), LG.meaning.block(v.word), metaOf(v),
+      h('div', { class: 'vbig sm', lang: 'pl' }, v.word, say(v.word)), LG.meaning.block(v.word), metaOf(v),
       tensesOf(v).length ? null : h('p', { class: 'muted small', style: 'margin:0' }, v.live ? 'No forms on the Wiktionary page.' : 'No forms in the local data.'));
   }
 
@@ -396,7 +400,7 @@
       h('thead', null, h('tr', null, h('th', null, ''), list.map((v) => h('th', { lang: 'pl' }, v.word,
         mixed && v.forms.present ? [h('br'), h('span', { class: 'muted small' }, LG.vcompare.presentLabel(v))] : null)))),
       h('tbody', null, who.map((w, i) => h('tr', null, h('td', { class: 'muted' }, w),
-        cols.map((c) => h('td', { lang: 'pl' }, c[i] === null ? '—' : h('span', { class: 'vstem' }, c[i]))))))))];
+        cols.map((c) => h('td', { lang: 'pl' }, c[i] === null ? '—' : [h('span', { class: 'vstem' }, c[i]), say(c[i])])))))))];
     if (tense === 'past') out.push(h('p', { class: 'muted small' }, 'In the plural, "masculine" means a group with at least one man; "feminine" is every other group.'));
     return out;
   }
