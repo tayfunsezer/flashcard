@@ -14,3 +14,8 @@ One sensible way: a timer in `app.banner`, the single place banners are made.
 
 ## Verification
 Browser check on a fresh origin (the in-repo runner has no DOM): info gone after 5 s; warn, error and sticky stay; a repeat restarts the timer.
+
+## Revision (2026-12-20)
+> "make it 2500 ms"
+
+The wait is 2.5 seconds instead of 5.

@@ -73,7 +73,7 @@
     setState(Object.assign({}, app.state, { settings: Object.assign({}, app.state.settings, patch) }));
   }
 
-  const BANNER_MS = 5000;
+  const BANNER_MS = 2500;
 
   // Dismissible message above the current screen; identical messages are not stacked. An info notice hides itself
   // (a repeat restarts the wait); warnings, errors and `sticky` ones (with a button to press) stay.
