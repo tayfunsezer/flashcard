@@ -73,14 +73,21 @@
     setState(Object.assign({}, app.state, { settings: Object.assign({}, app.state.settings, patch) }));
   }
 
-  // Dismissible message above the current screen; identical messages are not stacked.
-  function banner(text, kind = 'info') {
+  const BANNER_MS = 5000;
+
+  // Dismissible message above the current screen; identical messages are not stacked. An info notice hides itself
+  // (a repeat restarts the wait); warnings, errors and `sticky` ones (with a button to press) stay.
+  function banner(text, kind = 'info', { sticky = false } = {}) {
     const box = document.getElementById('banners');
-    for (const b of box.children) if (b.dataset.text === text) return b;
-    const el = h('div', { class: 'banner banner-' + kind, role: kind === 'error' ? 'alert' : 'status', dataset: { text } },
-      h('span', null, text),
-      h('button', { class: 'btn btn-small', type: 'button', onclick: () => el.remove() }, 'Dismiss'));
-    box.appendChild(el);
+    let el = Array.from(box.children).find((b) => b.dataset.text === text);
+    if (!el) {
+      el = h('div', { class: 'banner banner-' + kind, role: kind === 'error' ? 'alert' : 'status', dataset: { text } },
+        h('span', null, text),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => el.remove() }, 'Dismiss'));
+      box.appendChild(el);
+    }
+    clearTimeout(el.hideTimer);
+    if (kind === 'info' && !sticky) el.hideTimer = setTimeout(() => el.remove(), BANNER_MS);
     return el;
   }
 
@@ -223,7 +230,7 @@
     }
     if (file) return finishRefresh(file);
     clearRefreshBanners();
-    const el = banner(PICK_AGAIN, 'info');
+    const el = banner(PICK_AGAIN, 'info', { sticky: true });
     if (!el.querySelector('.choose-file')) {
       el.insertBefore(h('button', { class: 'btn btn-small choose-file', type: 'button', onclick: () => { el.remove(); pickAndRefresh(); } }, 'Choose file'), el.lastChild);
     }
