@@ -352,7 +352,7 @@
     const summary = h('div', { class: 'stack', style: 'min-width:0' }, bigVerb(v), LG.meaning.block(v.word), metaOf(v));
     const e = v.live;
     if (!tenses.length) {
-      return LG.dom.fold(summary, [h('p', null, e ? 'The Wiktionary page has no forms for this verb.' : 'The forms are not in the local data.'), e ? null : wiktButton(v.word)], { open: true });
+      return LG.dom.fold(summary, [LG.example.block(v), h('p', null, e ? 'The Wiktionary page has no forms for this verb.' : 'The forms are not in the local data.'), e ? null : wiktButton(v.word)], { open: true });
     }
     const chips = h('div');
     const rule = h('div', { class: 'stack' });
@@ -372,6 +372,7 @@
     };
     draw();
     const body = h('div', { class: 'stack' },
+      LG.example.block(v),
       v.forms.present ? null : h('div', { class: 'stack' }, h('p', { class: 'muted small' }, e ? 'Present forms are not on the Wiktionary page.' : 'Present forms are not in the local data.'), e ? null : wiktButton(v.word)),
       e || !v.forms.present ? null : h('div', null, wiktButton(v.word, 'Check the dictionary page', true)),
       chips,
@@ -488,7 +489,7 @@
   function compareBox(list) {
     const options = LG.vcompare.tenseOptions(list);
     if (!options.some((o) => o.id === compareTense)) compareTense = options.length ? options[0].id : null;
-    const body = h('div', { class: 'stack' });
+    const body = h('div', { class: 'stack' }, list.map((v) => LG.example.block(v, true)));
     if (!compareTense) {
       body.append(h('p', { class: 'muted small' }, 'No forms to show for these verbs.'));
     } else {

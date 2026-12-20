@@ -524,6 +524,15 @@ input.gap-input.fb-bad { border-bottom-color: var(--bad); background: color-mix(
 .vbig { font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; }
 .vbig.sm { font-size: 24px; }
 
+/* Example sentence under a verb (LG.example). */
+.vex { border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 var(--radius) var(--radius) 0; padding: 8px 12px; min-height: 6.5rem; overflow-wrap: anywhere; }
+.vex p { margin: 0 0 4px; }
+.vex-pl { font-size: 1.125rem; font-weight: 500; }
+.vex-pl .vend { font-weight: 700; }
+.vex-tr { font-size: 0.875rem; }
+.vex-tr .muted { font-size: 0.75rem; font-weight: 600; }
+.vex-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+
 /* Speaker icons (LG.speech.icon): shown only while the device has a voice for the language. */
 .say { display: none; align-items: center; justify-content: center; vertical-align: middle; width: 28px; height: 28px; margin-left: 4px; padding: 0;
   color: var(--text-muted); background: none; border: 0; border-radius: 999px; cursor: pointer; }
