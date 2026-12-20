@@ -146,6 +146,11 @@
     T.eq(LG.words.weakBlanks('Ala ma kota, ala ma psa', ['ala'], 'pl'), [{ index: 0, text: 'Ala' }, { index: 13, text: 'ala' }]);
     T.eq(LG.words.weakBlanks('x', [], 'pl'), []);
   });
+  T.test('flipItem swaps source and target on a copy, keeping the id', () => {
+    const item = { id: 'x1', source: 'kedi', target: 'kot', date: null, categories: ['a'] };
+    T.eq(LG.words.flipItem(item), { id: 'x1', source: 'kot', target: 'kedi', date: null, categories: ['a'] });
+    T.eq(item.target, 'kot', 'input is not mutated');
+  });
   T.test('focusVerdict: worst result wins, empty is correct', () => {
     T.eq(LG.words.focusVerdict(['correct', 'almost']), 'almost');
     T.eq(LG.words.focusVerdict(['correct', 'wrong', 'almost']), 'wrong');

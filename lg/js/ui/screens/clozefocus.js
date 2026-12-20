@@ -141,7 +141,7 @@
 
       // Each gap sits in a wrapper so the correction can appear beside it after Submit.
       const slots = gaps.map((g, i) => h('span', { class: 'gap-slot' }, inputs[i]));
-      const clue = h('p', { class: 'clue muted', lang: LG.app.ctx.langSource, 'data-copy': true }, item.source);
+      const clue = h('p', { class: 'clue muted', lang: opts.clueLang || LG.app.ctx.langSource, 'data-copy': true }, item.source);
       const line = h('p', { class: 'sentence', lang, 'data-copy': true }, C.sentence(item.target, lang, (t) => {
         const i = gaps.findIndex((g) => g.index === t.index);
         return i < 0 ? t.text : slots[i];
@@ -187,7 +187,7 @@
         const msg = h('p', { class: 'fb-msg fb-text-' + verdict, role: 'status' },
           verdict === 'correct' ? 'Correct' : verdict === 'almost' ? 'Almost — mind the accents: ' : 'Answer: ',
           verdict === 'correct' ? null : h('strong', { lang, 'data-copy': true }, item.target));
-        clear(controls).append(msg, h('div', { class: 'pin-row small' }, LG.speech.button(() => item.target)), h('div', { class: 'btn-row' }, next));
+        clear(controls).append(msg, h('div', { class: 'pin-row small' }, LG.speech.button(() => opts.speak || item.target)), h('div', { class: 'btn-row' }, next));
         opts.rerenderHeader();
         next.focus();
         opts.setEnter(() => opts.onNext());

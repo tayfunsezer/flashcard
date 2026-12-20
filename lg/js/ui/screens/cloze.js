@@ -227,10 +227,21 @@
         app.banner('Focus rounds are not available yet.', 'info');
         return app.go('home');
       }
-      const lang = app.ctx.langTarget;
       const mode = params.mode || 'review';
+      // Target → Source: the target is the clue and the source is blanked. Pins are target words, so a pinned round stays.
+      const flipped = app.state.settings.direction === 't2s' && mode !== 'pinned';
+      const lang = flipped ? app.ctx.langSource : app.ctx.langTarget; // the language being typed
+      const clueLang = flipped ? app.ctx.langTarget : app.ctx.langSource;
+      const asked = (item) => (flipped ? LG.words.flipItem(item) : item);
+      let seenCtx = null;
+      let flippedRarity = null;
+      const rarity = () => {
+        if (!flipped) return app.ctx.rarity;
+        if (seenCtx !== app.ctx) { seenCtx = app.ctx; flippedRarity = LG.words.buildRarity(app.ctx.items.map(asked), lang); }
+        return flippedRarity;
+      };
       const ids = (params.ids || []).filter((id) => app.ctx.itemsById.has(id));
-      const letters = LG.words.specialLetters(app.ctx.items, lang);
+      const letters = LG.words.specialLetters(app.ctx.items.map(asked), lang);
       const round = { combo: 0, xp: 0, correct: 0, almost: 0, wrong: 0, from: new Map(), touched: [], unmarked: new Set(), seen: new Set() };
       const track = roundTracker(mode, ids);
       const screen = h('div', { class: 'screen copy-area' });
@@ -296,7 +307,7 @@
           .filter((m) => m.from !== m.to);
         app.go('summary', {
           game: 'cloze', mode, xp: round.xp, correct: round.correct, almost: round.almost, wrong: round.wrong, moved, missed: track.missed(),
-          marked: LG.play.markedIds(Array.from(round.unmarked), app.state.progress), seen: Array.from(round.seen),
+          marked: LG.play.markedIds(Array.from(round.unmarked), app.state.progress), seen: Array.from(round.seen), flipped,
           again: () => app.go('cloze', { ids: app.roundIds('cloze', mode), mode, retry }), extra: { retry },
         });
       }
@@ -308,9 +319,12 @@
         for (;;) {
           id = nextId();
           if (!id) return finish();
-          item = app.ctx.itemsById.get(id);
+          item = asked(app.ctx.itemsById.get(id));
           if (whole) break;
-          blanks = track.keep(id, () => LG.words.pickBlanks(item, app.state.progress[id], app.ctx.rarity, lang));
+          blanks = track.keep(id, () => {
+            const entry = app.state.progress[id];
+            return LG.words.pickBlanks(item, flipped ? { rot: entry && entry.rot } : entry, rarity(), lang);
+          });
           if (blanks.length) break;
           skipped.add(id); // no word to blank (e.g. punctuation only): leave this item out of the round
           track.skip(id);
@@ -324,7 +338,8 @@
           if (gaps.length) {
             // Uncounted repeat as the gap drill: no answerPrompt, no tallies, `weak` untouched (cleared only in focus rounds).
             LG.screens.clozefocus.drill({
-              screen, item, gaps, lang, letters, header,
+              screen, item, gaps, lang, letters, header, clueLang,
+              speak: app.ctx.itemsById.get(id).target,
               tag: againTag(true),
               onSubmit: (results, verdict) => { track.record(id, verdict); },
               onNext: prompt,
@@ -372,7 +387,7 @@
             const len = LG.text.charLength(b.text);
             return h('span', { class: 'blank', style: 'width:' + (len + 1) + 'ch', 'aria-label': 'blank, ' + len + ' letters' }, ' ');
           }));
-        const clue = h('p', { class: 'clue muted', lang: app.ctx.langSource, 'data-copy': true }, item.source);
+        const clue = h('p', { class: 'clue muted', lang: clueLang, 'data-copy': true }, item.source);
         const card = h('div', { class: 'card fb cloze' }, clue, answerLine);
         if (!whole) LG.copyui.pair(clue, answerLine); // a whole-expression blank has no text to pair yet
         const controls = h('div', { class: 'stack' },
@@ -417,7 +432,7 @@
           if (whole && !giveUp && result !== 'correct') {
             const missed = LG.answer.missedWords(input.value, expected, lang);
             if (first) firstMiss.set(id, missed);
-            if (!track.practice) st = LG.play.addWeak(st, id, missed);
+            if (!track.practice && !flipped) st = LG.play.addWeak(st, id, missed);
           }
           if (!track.practice) app.setState(st);
           feedback(result, xp, giveUp ? '' : input.value.trim());
@@ -444,13 +459,14 @@
           // Remembers an item that was unmarked before this change: if it ends marked, it was marked this round.
           const noteUnmarked = () => { if (!LG.play.isMarked(app.state.progress[id])) round.unmarked.add(id); };
           const drawSentence = () => {
-            const pin = LG.words.pinWords(app.state.progress[id] && app.state.progress[id].pin);
+            const pin = flipped ? [] : LG.words.pinWords(app.state.progress[id] && app.state.progress[id].pin);
             const pinKeys = new Set(pin.map((w) => LG.text.lower(w, lang)));
             const tokens = LG.text.tokenize(item.target, lang);
             clear(answered).append(...sentence(item.target, lang, (t) => {
               const cls = ['word'];
               if (blanks.some((b) => b.index === t.index)) cls.push('word-answer');
               if (pinKeys.has(LG.text.lower(t.text, lang))) cls.push('word-pinned');
+              if (flipped) return h('span', { class: cls.join(' ') }, t.text); // pins are target words
               // A span, not a button, so that part of the sentence can be drag-selected.
               const toggle = () => { noteUnmarked(); app.setState(LG.play.togglePinWord(app.state, id, t.text, tokens, lang)); drawSentence(); star.sync(); };
               return h('span', { class: cls.join(' '), role: 'button', tabindex: '0', title: 'Blank this word next time (click more words to blank an expression)',
@@ -461,6 +477,7 @@
                   toggle();
                 } }, t.text);
             }));
+            if (flipped) return;
             clear(pinBox).append(...(pin.length
               ? [h('span', null, 'Pinned: ', h('strong', { lang }, pinLabel(pin, tokens))),
                 h('button', { class: 'btn btn-small', type: 'button', 'aria-label': 'Clear pinned words',
@@ -474,7 +491,7 @@
             MESSAGES[result], result === 'correct' ? null : h('strong', { lang, 'data-copy': true }, expected),
             xp ? h('span', { class: 'muted' }, '  +' + xp + ' XP') : null);
           const typedLine = typed && result !== 'correct' ? h('p', { class: 'typed small muted' }, 'You typed: ', typedWords(typed)) : null;
-          clear(controls).append(msg, typedLine || '', h('div', { class: 'pin-row small' }, pinBox, star, LG.speech.button(() => item.target)), h('div', { class: 'btn-row' }, next));
+          clear(controls).append(msg, typedLine || '', h('div', { class: 'pin-row small' }, pinBox, star, LG.speech.button(() => app.ctx.itemsById.get(id).target)), h('div', { class: 'btn-row' }, next));
           screen.firstChild.replaceWith(gameHeader('Cloze', Object.assign({}, mode === 'study' ? label : progressLabel(), { combo: round.combo, xp: round.xp })));
           next.focus();
           onEnter = () => prompt();

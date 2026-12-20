@@ -248,9 +248,11 @@
           }
           const count = ui.mode === 'revenge' ? a.ids.length + ' in revenge pile'
             : ui.mode === 'marked' ? a.ids.length + ' marked' : ui.mode === 'pinned' ? a.ids.length + ' pinned' : a.ids.length + ' ' + info.unit[a.ids.length === 1 ? 0 : 1];
+          const desc = g === 'cloze' && app.state.settings.direction === 't2s' && ui.mode !== 'pinned'
+            ? 'Type the missing translation word.' : info.desc;
           return h('button', { class: 'btn game', type: 'button', disabled: !!a.reason, onclick: () => start(g, msgBox) },
             h('strong', null, info.name),
-            h('span', { class: 'muted' }, info.desc),
+            h('span', { class: 'muted' }, desc),
             h('span', { class: 'game-reason' }, a.reason || count),
             a.reason ? null : h('span', { class: 'btn-like' }, 'Start ' + info.name));
         }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : [], [verbsTile(), translateTile()]));
@@ -352,7 +354,7 @@
     const dir = app.state.settings.direction;
     const btn = (value, label) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(dir === value),
       onclick: () => { app.setSettings({ direction: value }); app.refresh(); } }, label);
-    return h('div', { class: 'segmented', role: 'group', 'aria-label': 'Direction (Multiple Choice, Pair Match and Flashcards)' },
+    return h('div', { class: 'segmented', role: 'group', 'aria-label': 'Direction (Cloze, Multiple Choice, Pair Match and Flashcards)' },
       btn('s2t', 'Source → Target'), btn('t2s', 'Target → Source'));
   }
 

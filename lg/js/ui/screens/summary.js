@@ -46,7 +46,7 @@
       refreshMarked();
       const seen = (p.seen || []).filter((id) => app.ctx.itemsById.has(id));
       // Whole-sentence Cloze: sentences from this round that still have missed words get their own focus round.
-      const weak = p.game === 'cloze' && !focus && !pinnedRound && app.state.settings.ask === 'whole' ? LG.play.weakIds(seen, app.state.progress) : [];
+      const weak = p.game === 'cloze' && !focus && !pinnedRound && !p.flipped && app.state.settings.ask === 'whole' ? LG.play.weakIds(seen, app.state.progress) : [];
       const stillWeak = focus ? LG.play.weakIds(seen, app.state.progress) : [];
       const weakBtn = weak.length
         ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => app.go('cloze', { ids: LG.play.startRound(weak), mode: 'focus' }) },

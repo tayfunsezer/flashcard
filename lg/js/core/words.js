@@ -89,6 +89,11 @@
     return one ? [one] : [];
   }
 
+  // The same word asked the other way round (Cloze, Target → Source). The id stays, so progress is shared.
+  function flipItem(item) {
+    return Object.assign({}, item, { source: item.target, target: item.source });
+  }
+
   // Every token of the sentence whose lowercase form is one of the weak words, in sentence order.
   function weakBlanks(target, weak, lang) {
     const set = new Set(weak);
@@ -193,5 +198,5 @@
     return Object.assign({}, f, { dateFrom: value, dateTo: value || f.dateTo });
   }
 
-  LG.words = { MIN_SENTENCE_TOKENS, kindOf, buildRarity, clozeCandidates, pickBlank, pickBlanks, pinWords, resolvePins, weakBlanks, focusVerdict, hintText, specialLetters, filterItems, groupOptions, categoryOptions, itemsInCategory, searchCategories, activeFilters, withoutFilter, withDateFrom };
+  LG.words = { MIN_SENTENCE_TOKENS, kindOf, buildRarity, clozeCandidates, pickBlank, pickBlanks, flipItem, pinWords, resolvePins, weakBlanks, focusVerdict, hintText, specialLetters, filterItems, groupOptions, categoryOptions, itemsInCategory, searchCategories, activeFilters, withoutFilter, withDateFrom };
 })(globalThis.LG = globalThis.LG || {});
