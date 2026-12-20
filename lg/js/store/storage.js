@@ -7,6 +7,8 @@
   const VERBCACHE_KEY = 'lg.verbcache';
   const TRANSLATE_KEY = 'lg.translate';
   const DRILL_KEY = 'lg.drill';
+  // The Home filters, remembered until a new word list is loaded; never part of lg.state.
+  const FILTERS_KEY = 'lg.filters';
   const RESET_WARNING = 'Saved progress could not be read and was reset. Import a backup in Settings if you have one.';
   const DB_NAME = 'lg';
   const STORE = 'dataset';
@@ -175,6 +177,31 @@
     }
   }
 
+  // Anything missing or unusable loads as "not filtered".
+  function loadFilters(store) {
+    let raw = null;
+    try {
+      if (store === undefined) store = globalThis.localStorage;
+      raw = JSON.parse(store.getItem(FILTERS_KEY));
+    } catch (e) {
+      raw = null;
+    }
+    const f = raw || {};
+    const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+    const categories = Array.isArray(f.categories) ? f.categories.filter((c) => typeof c === 'string' && c) : [];
+    return { dateFrom: day(f.dateFrom), dateTo: day(f.dateTo), categories };
+  }
+
+  function saveFilters(filters, store) {
+    try {
+      if (store === undefined) store = globalThis.localStorage;
+      store.setItem(FILTERS_KEY, JSON.stringify(filters));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // The loaded file's FileSystemFileHandle (browsers that have one), kept beside the dataset for Refresh file.
   async function saveHandle(handle) { await run('readwrite', (s) => (handle ? s.put(handle, HANDLE_KEY) : s.delete(HANDLE_KEY))); }
   async function loadHandle() { const v = await run('readonly', (s) => s.get(HANDLE_KEY)); return v || null; }
@@ -190,5 +217,5 @@
   async function saveNotes(notes) { await run('readwrite', (s) => s.put(notes, NOTES_KEY)); }
   async function loadNotes() { const v = await run('readonly', (s) => s.get(NOTES_KEY)); return v === undefined ? null : v; }
 
-  LG.storage = { saveNotes, loadNotes, STATE_KEY, LINK_KEY, REPEAT_DATE_KEY, loadRepeatDate, saveRepeatDate, loadVerbCache, saveVerbCache, TRANSLATE_KEY, loadTranslate, saveTranslate, DRILL_KEY, loadDrill, saveDrill, loadState, saveState, loadLink, saveLink, saveDataset, loadDataset, clearDataset, saveHandle, loadHandle, saveDirHandle, loadDirHandle, saveReadDirHandle, loadReadDirHandle };
+  LG.storage = { saveNotes, loadNotes, STATE_KEY, LINK_KEY, REPEAT_DATE_KEY, loadRepeatDate, saveRepeatDate, loadVerbCache, saveVerbCache, TRANSLATE_KEY, loadTranslate, saveTranslate, DRILL_KEY, loadDrill, saveDrill, FILTERS_KEY, loadFilters, saveFilters, loadState, saveState, loadLink, saveLink, saveDataset, loadDataset, clearDataset, saveHandle, loadHandle, saveDirHandle, loadDirHandle, saveReadDirHandle, loadReadDirHandle };
 })(globalThis.LG = globalThis.LG || {});

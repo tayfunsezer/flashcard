@@ -105,6 +105,25 @@
     T.eq(LG.storage.loadRepeatDate(boom), '');
     T.eq(LG.storage.saveRepeatDate('2026-10-30', boom), false);
   });
+  T.test('the Home filters are remembered under their own key; unfiltered when unset', () => {
+    const mem = { data: {}, getItem(k) { return k in this.data ? this.data[k] : null; }, setItem(k, v) { this.data[k] = String(v); }, removeItem(k) { delete this.data[k]; } };
+    T.eq(LG.storage.loadFilters(mem), { dateFrom: '', dateTo: '', categories: [] });
+    const f = { dateFrom: '2026-11-01', dateTo: '2026-11-30', categories: ['Food'] };
+    T.eq(LG.storage.saveFilters(f, mem), true);
+    T.eq(LG.storage.loadFilters(mem), f);
+    T.eq(LG.storage.FILTERS_KEY, 'lg.filters');
+    T.ok(!('lg.state' in mem.data));
+  });
+  T.test('damaged stored filters load as unfiltered, keeping only usable parts', () => {
+    const none = { dateFrom: '', dateTo: '', categories: [] };
+    for (const raw of ['not json', 'null', '[]', '5']) T.eq(LG.storage.loadFilters({ getItem: () => raw }), none);
+    T.eq(LG.storage.loadFilters({ getItem: () => '{"dateFrom":"yesterday","dateTo":5,"categories":["a",1,""]}' }), { dateFrom: '', dateTo: '', categories: ['a'] });
+  });
+  T.test('the Home filters survive a throwing localStorage', () => {
+    const boom = { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('QuotaExceeded'); } };
+    T.eq(LG.storage.loadFilters(boom), { dateFrom: '', dateTo: '', categories: [] });
+    T.eq(LG.storage.saveFilters({ dateFrom: '', dateTo: '', categories: [] }, boom), false);
+  });
   T.test('withDefaults keeps array pins, drops bad ones', () => {
     const s = LG.state.withDefaults({ progress: { a: { pin: ['boję', 'się'] }, b: { pin: [1] }, c: { pin: 'x' } } });
     T.eq([s.progress.a.pin, s.progress.b.pin, s.progress.c.pin], [['boję', 'się'], null, 'x']);
