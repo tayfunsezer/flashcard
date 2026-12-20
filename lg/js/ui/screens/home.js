@@ -459,7 +459,7 @@
             h('span', { class: 'muted small file-info' }, app.dataset.fileName + ' · ' + app.ctx.items.length + ' items'),
             app.dataset.fileName === 'Sample data' ? null
               : h('button', { class: 'btn btn-small refresh-file', type: 'button', onclick: () => app.refreshFile({ inGame: false }) }, '↻ Refresh file'))),
-        statsRow(), dailyCard(), studyResume(), play, filtersCard(() => { ui.aspectOpen = false; play.refresh(); }), footer()));
+        statsRow(), dailyCard(), studyResume(), play, filtersCard(() => { app.saveFilters(); ui.aspectOpen = false; play.refresh(); }), footer()));
     },
   };
 })(globalThis.LG = globalThis.LG || {});

@@ -145,9 +145,15 @@
     Promise.resolve(LG.storage.saveNotes(next)).catch(() => banner('Claude answers could not be stored in this browser.', 'warn'));
   }
 
+  // Remembers the Home filters for the next page load (if storage refuses, they still hold for this one).
+  function saveFilters() {
+    LG.storage.saveFilters(app.filters);
+  }
+
   // Clears the Home filters in place (screens hold the `app.filters` reference).
   function resetFilters() {
     Object.assign(app.filters, { dateFrom: '', dateTo: '', categories: [] });
+    saveFilters();
   }
 
   function lastExportText() {
@@ -309,6 +315,7 @@
     app.state = state;
     applyTheme();
     if (warning) banner(warning, 'warn');
+    Object.assign(app.filters, LG.storage.loadFilters());
 
     let ds = null;
     try {
@@ -318,6 +325,7 @@
     }
     if (!ds && params.get('sample') === '1') {
       ds = sampleDataset();
+      resetFilters(); // a new list starts unfiltered
       try { await LG.storage.saveDataset(ds); await LG.storage.saveHandle(null); } catch (e) { /* sample still usable for this page load */ }
       setSettings({ langSource: 'en', langTarget: 'pl', learnColumn: 1 });
     }
@@ -338,7 +346,7 @@
   }
 
   Object.assign(app, {
-    GAMES, TITLES, go, refresh, save, setState, setSettings, applyTheme, rebuildCtx, setDataset, setNotes, resetFilters,
+    GAMES, TITLES, go, refresh, save, setState, setSettings, applyTheme, rebuildCtx, setDataset, setNotes, saveFilters, resetFilters,
     banner, reviewRound, roundIds, lastExportText, exportNow, importFromFile, refreshFile, refreshButton, boot,
   });
   LG.app = app;

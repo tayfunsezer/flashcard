@@ -10,6 +10,7 @@
     const revenge = LG.schedule.revengeIds(ids, app.state.progress).length;
     return h('button', { class: 'btn tile', type: 'button', onclick: () => {
       app.filters.categories = [cat.name];
+      app.saveFilters();
       app.go('home');
     } },
       h('strong', { class: 'tile-name' }, cat.name),
