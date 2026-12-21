@@ -1,0 +1,130 @@
+(function () {
+  const P = LG.polimorf;
+
+  // A miniature of what tools/polimorf_shards.py writes. Tags are ids into TAGS.
+  const TAGS = ['subst:sg:gen:m2', 'subst:sg:acc:m2', 'subst:sg:nom:f', 'praet:sg:m1:pri:perf', 'adj:sg:nom.voc:m1:pos', 'qub', 'zzz:odd'];
+  const INDEX = { version: 1, maxDepth: 4, shards: { ko: 'ko', za: 'za', 'ni': 'ni', 'nie_': 'nie_', nieb: 'nieb', a_: 'a_' } };
+  const SHARDS = {
+    ko: 'kota\t1:~0,1;0:~2',
+    za: ['zapiałem\t3:ć~3', 'zapiąłem\t3:ć~3'].join('\n'), // zapiałem -> zapiać, zapiąłem -> zapiąć
+    nie_: 'nie\t0:~5',
+    nieb: 'niebieski\t0:~4',
+    a_: 'a\t0:~5',
+  };
+
+  T.test('shardKey: the longest key present, padded for short words', () => {
+    T.eq(P.shardKey(INDEX, 'kota'), 'ko');
+    T.eq(P.shardKey(INDEX, 'niebo'), 'nieb');
+    T.eq(P.shardKey(INDEX, 'nie'), 'nie_');
+    T.eq(P.shardKey(INDEX, 'a'), 'a_');
+    T.eq(P.shardKey(INDEX, 'nic'), 'ni');
+  });
+  T.test('shardKey: null when nothing matches', () => {
+    T.eq(P.shardKey(INDEX, 'qq'), null);
+    T.eq(P.shardKey({ shards: {}, maxDepth: 4 }, 'ab'), null);
+    T.eq(P.shardKey(null, 'ab'), null);
+  });
+  T.test('decodeRoot: drop N characters, append the rest', () => {
+    T.eq(P.decodeRoot('kota', '1:'), 'kot');
+    T.eq(P.decodeRoot('zapiąłem', '3:ć'), 'zapiąć');
+    T.eq(P.decodeRoot('a', '0:'), 'a');
+    T.eq(P.decodeRoot('idę', '2:ść'), 'iść');
+  });
+  T.test('labelOf: class and fields in words', () => {
+    T.eq(P.labelOf('subst:sg:gen:m2'), 'noun, singular, genitive, masculine animate');
+    T.eq(P.labelOf('praet:sg:m1:pri:perf'), 'past verb, singular, masculine personal, 1st person, perfective');
+    T.eq(P.labelOf('adj:sg:nom.voc:m1:pos'), 'adjective, singular, nominative/vocative, masculine personal, positive');
+    T.eq(P.labelOf('qub'), 'particle');
+    T.eq(P.labelOf('zzz:odd'), 'zzz, odd'); // unknown class and field pass through
+    T.eq(P.labelOf(''), '');
+  });
+  T.test('kindOf: verb forms (participles and gerunds too), nouns, adjectives, the rest', () => {
+    for (const t of ['fin:sg:pri:imperf', 'praet:sg:m1:pri:perf', 'impt:sg:sec:imperf', 'inf:imperf', 'ppas:sg:nom:m1:perf:aff', 'pact:sg:nom:m1:imperf:aff', 'ger:sg:nom:n:imperf:aff']) T.eq(P.kindOf(t), 'verb');
+    T.eq(P.kindOf('subst:sg:nom:f'), 'noun');
+    T.eq(P.kindOf('depr:pl:nom:m2'), 'noun');
+    T.eq(P.kindOf('adj:sg:nom:m1:pos'), 'adjective');
+    T.eq(P.kindOf('adv:pos'), 'adverb');
+    T.eq(P.kindOf('qub'), 'other');
+  });
+
+  T.test('lookup: one form, two roots, each with the grammar of the typed form', () => {
+    const r = P.lookup(SHARDS.ko, TAGS, 'kota');
+    T.eq(r, [
+      { word: 'kot', kind: 'noun', labels: ['noun, singular, genitive, masculine animate', 'noun, singular, accusative, masculine animate'] },
+      { word: 'kota', kind: 'noun', labels: ['noun, singular, nominative, feminine'] },
+    ]);
+  });
+  T.test('lookup: accents and capitals are optional; when the typed form matches exactly, only those lines count', () => {
+    T.eq(P.lookup(SHARDS.za, TAGS, 'ZAPIALEM').map((x) => x.word), ['zapiać', 'zapiąć']);
+    T.eq(P.lookup(SHARDS.za, TAGS, 'zapiąłem').map((x) => x.word), ['zapiąć']);
+    T.eq(P.lookup(SHARDS.za, TAGS, 'zapiałem').map((x) => x.word), ['zapiać']);
+  });
+  T.test('lookup: an unknown form, an empty text and a short word', () => {
+    T.eq(P.lookup(SHARDS.ko, TAGS, 'kotu'), []);
+    T.eq(P.lookup(SHARDS.ko, TAGS, ''), []);
+    T.eq(P.lookup(SHARDS.nie_, TAGS, 'nie'), [{ word: 'nie', kind: 'other', labels: ['particle'] }]);
+    T.eq(P.lookup('', TAGS, 'kota'), []);
+  });
+
+  // ---- the loader, with a fake fetch and gunzip (a "file" is its own text) ----
+  function files() {
+    const calls = [];
+    const data = { 'data/polimorf/index.json': JSON.stringify(INDEX), 'data/polimorf/tags.json': JSON.stringify(TAGS) };
+    for (const [k, v] of Object.entries(SHARDS)) data['data/polimorf/' + k + '.txt.gz'] = v;
+    const fetch = async (u) => {
+      calls.push(u);
+      if (!(u in data)) return { ok: false, status: 404 };
+      return { ok: true, status: 200, json: async () => JSON.parse(data[u]), arrayBuffer: async () => data[u] };
+    };
+    return { calls, fetch, gunzip: async (buf) => buf, data };
+  }
+
+  T.test('loader: finds roots, fetching the index, the tags and one shard', async () => {
+    const f = files();
+    const pm = P.create({ fetch: f.fetch, gunzip: f.gunzip });
+    const r = await pm.find('kota');
+    T.eq(r.roots.map((x) => x.word), ['kot', 'kota']);
+    T.eq(f.calls, ['data/polimorf/index.json', 'data/polimorf/tags.json', 'data/polimorf/ko.txt.gz']);
+  });
+  T.test('loader: a second word in the same shard fetches nothing more', async () => {
+    const f = files();
+    const pm = P.create({ fetch: f.fetch, gunzip: f.gunzip });
+    await pm.find('kota');
+    await pm.find('kota');
+    T.eq(f.calls.length, 3);
+  });
+  T.test('loader: a form with no shard gives no roots', async () => {
+    const f = files();
+    const pm = P.create({ fetch: f.fetch, gunzip: f.gunzip });
+    T.eq(await pm.find('qqq'), { roots: [] });
+    T.eq(await pm.find('   '), { roots: [] });
+  });
+  T.test('loader: offline or a missing file gives a network error and tries again next time', async () => {
+    let down = true;
+    const f = files();
+    const fetch = async (u) => { if (down) throw new Error('offline'); return f.fetch(u); };
+    const pm = P.create({ fetch, gunzip: f.gunzip });
+    T.eq(await pm.find('kota'), { error: 'network' });
+    down = false;
+    T.eq((await pm.find('kota')).roots.length, 2);
+    const f2 = files();
+    delete f2.data['data/polimorf/ko.txt.gz'];
+    const pm2 = P.create({ fetch: f2.fetch, gunzip: f2.gunzip });
+    T.eq(await pm2.find('kota'), { error: 'network' });
+  });
+  T.test('loader: a broken index or gunzip failure is an error, never a throw', async () => {
+    const f = files();
+    f.data['data/polimorf/index.json'] = 'not json';
+    T.eq(await P.create({ fetch: f.fetch, gunzip: f.gunzip }).find('kota'), { error: 'network' });
+    const g = files();
+    const pm = P.create({ fetch: g.fetch, gunzip: async () => { throw new Error('bad gzip'); } });
+    T.eq(await pm.find('kota'), { error: 'network' });
+  });
+  T.test('loader: base can be changed', async () => {
+    const f = files();
+    const seen = [];
+    const fetch = async (u) => { seen.push(u); return f.fetch(u.replace('x/', 'data/polimorf/')); };
+    await P.create({ fetch, gunzip: f.gunzip, base: 'x/' }).find('kota');
+    T.eq(seen[0], 'x/index.json');
+  });
+})();
