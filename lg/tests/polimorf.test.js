@@ -86,6 +86,14 @@
     T.eq(P.pastWithEnding([{ word: 'zapiąć', kind: 'verb', tags: ['praet:pl:m1:perf'] }], { base: 'x', number: 'sg', person: 'pri' }), []);
     T.eq(P.pastWithEnding([{ word: 'kot', kind: 'noun', tags: ['subst:sg:nom:f'] }], { base: 'x', number: 'sg', person: 'pri' }), []);
   });
+  T.test('lookup: a gerund or participle reads as its class only, without case, gender and the rest', () => {
+    const tags = ['ger:sg:nom.acc:n:perf:aff', 'ger:sg:gen:n:perf:aff', 'ppas:sg:nom:m1:perf:aff', 'pact:pl:nom:m1:imperf:aff', 'fin:sg:pri:imperf'];
+    const text = ['doładowanie\t3:ć~0,1', 'doładowany\t2:ć~2', 'doładujący\t4:ć~3', 'doładuję\t0:ć~4'].join('\n');
+    T.eq(P.lookup(text, tags, 'doładowanie'), [{ word: 'doładować', kind: 'verb', labels: ['gerund'] }]);
+    T.eq(P.lookup(text, tags, 'doładowany')[0].labels, ['passive participle']);
+    T.eq(P.lookup(text, tags, 'doładujący')[0].labels, ['active participle']);
+    T.eq(P.lookup(text, tags, 'doładuję')[0].labels, ['present/future verb, singular, 1st person, imperfective']);
+  });
   T.test('lookup: an unknown form, an empty text and a short word', () => {
     T.eq(P.lookup(SHARDS.ko, TAGS, 'kotu'), []);
     T.eq(P.lookup(SHARDS.ko, TAGS, ''), []);
