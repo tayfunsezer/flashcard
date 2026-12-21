@@ -161,11 +161,33 @@
     return h('div', { class: 'stack quick-load' }, cards);
   }
 
+  // How a word list should look: a small spreadsheet-like table with three example rows.
+  function formatGuide() {
+    const head = ['A: Word you\'re learning', 'B: Translation', 'C: Date', 'D: Category'];
+    const rows = [
+      ['chleb', 'bread', '13-10-2026', 'Food'],
+      ['kuchnia', 'kitchen', '20-10-2026', 'Home|Food'],
+      ['robić (impf.) & zrobić (pf.)', 'to do', '24-10-2026', 'Verbs'],
+    ];
+    const code = (text) => h('code', null, text);
+    const note = (title, ...text) => h('li', null, h('strong', null, title + ': '), ...text);
+    return h('div', { class: 'format-guide' },
+      h('div', { class: 'format-scroll' }, h('table', { class: 'format-table' },
+        h('thead', null, h('tr', null, head.map((c) => h('th', { scope: 'col' }, c)))),
+        h('tbody', null, rows.map((r) => h('tr', null, r.map((c) => h('td', null, c))))))),
+      h('ul', { class: 'muted small' },
+        note('Several categories', 'separate them with ', code('|'), ', like ', code('Home|Food'), '.'),
+        note('Aspect pairs', 'write ', code('verb (impf.) & verb (pf.)'), ' in the column you\'re learning.'),
+        note('Column order', 'you can swap A and B on the next screen.'),
+        note('Header row', 'optional. If you add one, give column C a heading such as ', code('Date'), '.')),
+      h('p', { class: 'muted small' }, 'A .json quiz file is a list of { question, options, correctIndex } entries.'));
+  }
+
   function renderPick(root, error, prefix = 'Could not read the file: ') {
     const app = LG.app;
     const zone = h('div', { class: 'dropzone' },
       h('p', null, 'Drop an .xlsx, .csv, .tsv or .json file here'),
-      h('p', { class: 'muted small' }, 'Columns: 1 and 2 are the language you are learning and its translation (you choose which is which next), 3 Date, 4 Category (separate several with |, e.g. Food|Travel). A .json quiz file is a list of { question, options, correctIndex } entries.'),
+      formatGuide(),
       h('div', { class: 'btn-row', style: 'justify-content:center' },
         h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
           // The plain file input: the File System Access picker can stay silent on file:// pages in Edge.

@@ -179,6 +179,13 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
   padding: 40px 16px; text-align: center;
 }
 .dropzone.over { border-color: var(--accent); background: var(--surface-2); }
+.format-guide { text-align: left; margin: 0 auto 16px; max-width: 640px; }
+.format-scroll { overflow-x: auto; }
+.format-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.format-table th, .format-table td { border: 1px solid var(--border); padding: 6px 8px; white-space: nowrap; }
+.format-table th { font-weight: 600; color: var(--text-muted); background: var(--surface-2); }
+.format-guide ul { padding-left: 18px; margin: 10px 0; }
+.format-guide li { margin-bottom: 4px; }
 .link-row { display: flex; gap: 8px; align-items: stretch; }
 input.link-input { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; min-height: 44px; }
 .link-row .btn { min-height: 44px; }

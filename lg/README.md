@@ -5,7 +5,7 @@ A small browser game for learning vocabulary from your own word list. It runs en
 ## Use it
 
 1. Double-click `index.html` (Edge or Chrome; Firefox untested).
-2. Load your word list (`.xlsx`, `.csv`, `.tsv`, tab-separated `.txt` or a `.json` quiz file). The built-in sample data is Polish with English translations.
+2. Load your word list (`.xlsx`, `.csv`, `.tsv`, tab-separated `.txt` or a `.json` quiz file). The built-in sample data is Polish with English translations and includes a few verb aspect pairs, so Aspect pairs can be tried without a file of your own.
 3. Check which column is the language you are learning: column 1 by default, and you can switch to column 2 with the mapping control (a preview shows the result). Then choose the two languages. Your column choice is remembered for the next upload; the languages can be changed later in Settings.
 4. Play Cloze, Multiple Choice, Pair Match, Flashcards or Aspect pairs, the Daily Word, or browse the Category Map.
 
@@ -102,12 +102,14 @@ In Pair Match, Multiple Choice, Cloze and Flashcards, **right-click** (long-pres
 
 ### File format
 
-Columns are read by position, the header row is ignored:
+Columns are read by position. A header row is optional and is skipped when its third column holds a heading such as `Date`:
 
 1. The language you are learning (default; switch to column 2 when you load a file)
 2. Its translation
 3. Date
 4. Category (a line can belong to several categories: separate them with `|`, e.g. `Food|Travel`)
+
+For the Aspect pairs game, write both verbs in the column you are learning: `robić (impf.) & zrobić (pf.)`, optionally followed by shared extras (`kogoś`).
 
 A `.json` quiz file is a list of entries like `{ "question": "it does not bother me", "options": ["...", "...", "...", "..."], "correctIndex": 1 }` (or an object with a single array property such as `{ "items": [...] }`). `question` is the translation and `options[correctIndex]` is the word or sentence you are learning. The file name (without extension) becomes the category, there is no date, and every entry is loaded. The other options are kept and used as the wrong answers in Multiple Choice (Learning to Translation); entries that are not valid are skipped and counted in the import summary.
 
