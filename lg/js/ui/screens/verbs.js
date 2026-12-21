@@ -23,6 +23,7 @@
   // Module state: the loaded index, the open tab, the last verb and the practice mode survive app.refresh().
   let index = null;
   let tab = 'lookup';
+  let verbParam = true; // the first render may carry ?verb=<headword> (from Find root): open that verb once
   let lastWords = []; // local headwords of the shown verbs (restored when the Look up tab is drawn again)
   let shown = []; // the verb views shown in Look up: one = the single-verb result, 2 to 5 = compare
   let compareTense = null; // the tense shared by all shown verbs when 2+ are shown
@@ -687,6 +688,17 @@
         h('p', { class: 'muted small' }, 'Accents are optional: "pisac" finds "pisać". Add puts a verb next to the others (up to five).'),
         msg, note),
       result);
+    let want = null;
+    if (verbParam) {
+      verbParam = false;
+      try { want = LG.text.normalizeCell(new URLSearchParams(globalThis.location.search).get('verb') || ''); } catch (e) { want = null; }
+    }
+    if (want) {
+      input.value = want;
+      if (LG.verbs.entry(index, want)) open(want, false);
+      else live(want, false); // not in the SJP data: the pl.wiktionary table, as the Wiktionary button does
+      return;
+    }
     const keep = lastWords.filter((w) => LG.verbs.entry(index, w));
     if (keep.length) {
       setShown(keep.map(viewOf));

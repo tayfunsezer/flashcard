@@ -32,12 +32,14 @@
 
   // A readable label for a PoliMorf tag: "subst:sg:gen:m2" -> "noun, singular, genitive, masculine animate".
   // Unknown classes and fields pass through; "nom.voc" (alternatives) become "nominative/vocative".
+  function fieldLabel(f) {
+    return f === 'm1.m2.m3' ? 'masculine' : f.split('.').map((x) => FIELDS[x] || x).join('/');
+  }
+
   function labelOf(tag) {
     if (!tag) return '';
     const parts = String(tag).split(':');
-    const out = [CLASSES[parts[0]] || parts[0]];
-    for (const f of parts.slice(1)) out.push(f.split('.').map((x) => FIELDS[x] || x).join('/'));
-    return out.join(', ');
+    return [CLASSES[parts[0]] || parts[0]].concat(parts.slice(1).map(fieldLabel)).join(', ');
   }
 
   function kindOf(tag) {
@@ -64,9 +66,10 @@
     return LG.text.lower(LG.text.normalizeCell(String(text == null ? '' : text)), 'pl');
   }
 
-  // Roots of a typed form inside one decoded shard: [{ word, kind, labels }]. When the typed form matches a line
-  // exactly (accents and all), only those lines count; otherwise every line with the same folded form does.
-  function lookup(shardText, tags, text) {
+  // Roots of a typed form inside one decoded shard: [{ word, kind, tags }] (tags = the PoliMorf tag strings of
+  // that form). When the typed form matches a line exactly (accents and all), only those lines count; otherwise
+  // every line with the same folded form does.
+  function lookupRaw(shardText, tags, text) {
     const typed = typedOf(text);
     if (!typed || !shardText) return [];
     const q = LG.text.fold(typed, 'pl');
@@ -90,13 +93,57 @@
           if (tag === undefined) continue;
           const kind = kindOf(tag);
           let r = roots.find((x) => x.word === word && x.kind === kind);
-          if (!r) { r = { word, kind, labels: [] }; roots.push(r); }
-          const label = labelOf(tag);
-          if (!r.labels.includes(label)) r.labels.push(label);
+          if (!r) { r = { word, kind, tags: [] }; roots.push(r); }
+          if (!r.tags.includes(tag)) r.tags.push(tag);
         }
       }
     }
     return roots;
+  }
+
+  // Roots with readable labels: [{ word, kind, labels }]. A lowercase root comes first when a lowercase form was
+  // typed (kot before the surname Kot), a capitalised one first when a capital was typed.
+  function lookup(shardText, tags, text) {
+    const capital = /\p{Lu}/u.test(String(text == null ? '' : text));
+    const isCap = (w) => /^\p{Lu}/u.test(w);
+    return lookupRaw(shardText, tags, text)
+      .map((r) => ({ word: r.word, kind: r.kind, labels: r.tags.map(labelOf).filter((l, i, a) => a.indexOf(l) === i) }))
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => (isCap(a.r.word) === capital ? 0 : 1) - (isCap(b.r.word) === capital ? 0 : 1) || a.i - b.i)
+      .map((x) => x.r);
+  }
+
+  // PoliMorf writes a past form with a personal ending as two words (zapięła + m), so zapięłam is not in it.
+  // Candidates for "past form + ending", longest ending first; the short -m and -ś follow feminine -a only.
+  const ENDINGS = [['ście', 'pl', 'sec'], ['śmy', 'pl', 'pri'], ['eś', 'sg', 'sec'], ['em', 'sg', 'pri'], ['ś', 'sg', 'sec'], ['m', 'sg', 'pri']];
+  function agglutinated(text) {
+    const typed = typedOf(text);
+    const q = LG.text.fold(typed, 'pl');
+    const out = [];
+    for (const [end, number, person] of ENDINGS) {
+      const fe = LG.text.fold(end, 'pl');
+      if (q.length <= fe.length || !q.endsWith(fe)) continue;
+      const base = typed.slice(0, typed.length - end.length);
+      if ((end === 'm' || end === 'ś') && !LG.text.fold(base, 'pl').endsWith('a')) continue;
+      out.push({ base, number, person });
+    }
+    return out;
+  }
+
+  // Of the raw roots of a past form (zapięła), keep the verbs' past tags that take this ending, and say the person.
+  function pastWithEnding(roots, cand) {
+    const out = [];
+    for (const r of roots) {
+      const labels = [];
+      for (const tag of r.tags) {
+        const p = tag.split(':');
+        if (p[0] !== 'praet' || p[1] !== cand.number || p.some((f) => f === 'pri' || f === 'sec' || f === 'ter')) continue;
+        const label = ['past verb', FIELDS[cand.number], FIELDS[cand.person]].concat(p.slice(2).map(fieldLabel)).join(', ');
+        if (!labels.includes(label)) labels.push(label);
+      }
+      if (labels.length) out.push({ word: r.word, kind: 'verb', labels });
+    }
+    return out;
   }
 
   // gunzip of a downloaded file in the browser (DecompressionStream: Chrome, Edge, Firefox 113+, Safari 16.4+).
@@ -148,9 +195,22 @@
       if (!typed) return { roots: [] };
       try {
         const { index, tags } = await loadHead();
-        const key = shardKey(index, LG.text.fold(typed, 'pl'));
-        if (key === null) return { roots: [] };
-        return { roots: lookup(await loadShard(index.shards[key]), tags, typed) };
+        const rootsOf = async (word, raw) => {
+          const key = shardKey(index, LG.text.fold(word, 'pl'));
+          if (key === null) return [];
+          const text = await loadShard(index.shards[key]);
+          return raw ? lookupRaw(text, tags, word) : lookup(text, tags, word);
+        };
+        const direct = await rootsOf(typed, false);
+        if (direct.length) return { roots: direct };
+        const found = [];
+        for (const cand of agglutinated(typed)) {
+          for (const r of pastWithEnding(await rootsOf(cand.base, true), cand)) {
+            const same = found.find((x) => x.word === r.word);
+            if (same) { for (const l of r.labels) if (!same.labels.includes(l)) same.labels.push(l); } else found.push(r);
+          }
+        }
+        return { roots: found };
       } catch (e) {
         return { error: 'network' };
       }
@@ -158,5 +218,5 @@
     return { find };
   }
 
-  LG.polimorf = { labelOf, kindOf, decodeRoot, shardKey, lookup, create };
+  LG.polimorf = { labelOf, kindOf, decodeRoot, shardKey, lookup, agglutinated, pastWithEnding, create };
 })(globalThis.LG = globalThis.LG || {});

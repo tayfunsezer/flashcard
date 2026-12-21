@@ -255,7 +255,7 @@
             h('span', { class: 'muted' }, desc),
             h('span', { class: 'game-reason' }, a.reason || count),
             a.reason ? null : h('span', { class: 'btn-like' }, 'Start ' + info.name));
-        }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : [], [verbsTile(), translateTile()]));
+        }).concat([aspectTile(pool)], ui.aspectOpen ? [aspectChoices(pool)] : [], [verbsTile(), rootTile(), translateTile()]));
 
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
@@ -296,6 +296,13 @@
       h('strong', null, 'Verb forms'),
       h('span', { class: 'muted' }, 'Look up a verb, learn the rules'),
       h('span', { class: 'btn-like' }, 'Open Verb forms'));
+  }
+
+  function rootTile() {
+    return h('a', { class: 'btn game game-wide', href: '?screen=root', target: '_blank', rel: 'noopener' },
+      h('strong', null, 'Find root'),
+      h('span', { class: 'muted' }, 'Any word form to its dictionary form'),
+      h('span', { class: 'btn-like' }, 'Open Find root'));
   }
 
   function translateTile() {

@@ -195,6 +195,7 @@
       h('div', { class: 'topbar' }, h('h1', null, 'Load a word list'),
         h('div', { class: 'btn-row' },
           h('a', { class: 'btn btn-link', href: '?screen=verbs', target: '_blank', rel: 'noopener' }, 'Verb forms'),
+          h('a', { class: 'btn btn-link', href: '?screen=root', target: '_blank', rel: 'noopener' }, 'Find root'),
           h('a', { class: 'btn btn-link', href: '?screen=translate', target: '_blank', rel: 'noopener' }, 'Translate'),
           app.dataset ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Back') : null)),
       error ? h('div', { class: 'banner banner-error', role: 'alert' }, h('span', null, prefix + error)) : null,

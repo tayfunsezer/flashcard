@@ -1,7 +1,7 @@
 (function (LG) {
   const { h, clear } = LG.dom;
   const GAMES = ['cloze', 'mc', 'match', 'flashcards'];
-  const TITLES = { cloze: 'Cloze', mc: 'Multiple Choice', match: 'Pair Match', flashcards: 'Flashcards', daily: 'Daily Word', map: 'Category Map', leitner: 'Leitner boxes', aspect: 'Aspect pairs', verbs: 'Verb forms', translate: 'Translate' };
+  const TITLES = { cloze: 'Cloze', mc: 'Multiple Choice', match: 'Pair Match', flashcards: 'Flashcards', daily: 'Daily Word', map: 'Category Map', leitner: 'Leitner boxes', aspect: 'Aspect pairs', verbs: 'Verb forms', translate: 'Translate', root: 'Find root' };
   let themeOverride = null;
 
   LG.screens = LG.screens || {};
@@ -92,7 +92,7 @@
   }
 
   function go(name, params = {}) {
-    if (!app.dataset && name !== 'load' && name !== 'verbs' && name !== 'translate') name = 'load';
+    if (!app.dataset && name !== 'load' && name !== 'verbs' && name !== 'translate' && name !== 'root') name = 'load';
     if (!LG.screens[name]) {
       if (TITLES[name]) banner(TITLES[name] + ' is coming soon.', 'info');
       name = 'home';
@@ -337,7 +337,7 @@
       setSettings({ langSource: 'en', langTarget: 'pl', learnColumn: 1 });
     }
     const screen = params.get('screen');
-    const tool = screen === 'verbs' || screen === 'translate'; // opened from a Home tile or Load link in a new tab
+    const tool = screen === 'verbs' || screen === 'translate' || screen === 'root'; // opened from a Home tile or Load link in a new tab
     if (!ds) return go(tool ? screen : 'load');
     try { app.notes = LG.claude.normaliseNotes(await LG.storage.loadNotes()); } catch (e) { app.notes = LG.claude.emptyNotes(); }
     setDataset(ds);

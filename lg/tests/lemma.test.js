@@ -189,4 +189,15 @@
     mem['lg.lemmacache'] = 'not json';
     T.eq(LG.storage.loadLemmaCache(store), {});
   });
+  T.test('root source preference storage', () => {
+    const mem = {};
+    const store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+    T.eq(LG.storage.loadRoot(store), { source: 'polimorf' });
+    T.ok(LG.storage.saveRoot({ source: 'sjp' }, store));
+    T.eq(LG.storage.loadRoot(store), { source: 'sjp' });
+    LG.storage.saveRoot({ source: 'nonsense' }, store);
+    T.eq(LG.storage.loadRoot(store), { source: 'polimorf' });
+    mem['lg.root'] = 'not json';
+    T.eq(LG.storage.loadRoot(store), { source: 'polimorf' });
+  });
 })();

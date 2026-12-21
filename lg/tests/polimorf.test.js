@@ -2,11 +2,15 @@
   const P = LG.polimorf;
 
   // A miniature of what tools/polimorf_shards.py writes. Tags are ids into TAGS.
-  const TAGS = ['subst:sg:gen:m2', 'subst:sg:acc:m2', 'subst:sg:nom:f', 'praet:sg:m1:pri:perf', 'adj:sg:nom.voc:m1:pos', 'qub', 'zzz:odd'];
-  const INDEX = { version: 1, maxDepth: 4, shards: { ko: 'ko', za: 'za', 'ni': 'ni', 'nie_': 'nie_', nieb: 'nieb', a_: 'a_' } };
+  const TAGS = ['subst:sg:gen:m2', 'subst:sg:acc:m2', 'subst:sg:nom:f', 'praet:sg:m1:pri:perf', 'adj:sg:nom.voc:m1:pos', 'qub', 'zzz:odd',
+    'praet:sg:m1.m2.m3:perf', 'praet:pl:m1:perf', 'praet:sg:f:perf', 'praet:sg:m1.m2.m3:imperf'];
+  const INDEX = { version: 1, maxDepth: 4, shards: { ko: 'ko', za: 'za', pi: 'pi', 'ni': 'ni', 'nie_': 'nie_', nieb: 'nieb', a_: 'a_' } };
   const SHARDS = {
     ko: 'kota\t1:~0,1;0:~2',
-    za: ['zapiałem\t3:ć~3', 'zapiąłem\t3:ć~3'].join('\n'), // zapiałem -> zapiać, zapiąłem -> zapiąć
+    // zapiałem -> zapiać, zapiąłem -> zapiąć; PoliMorf writes a 1st/2nd person past as a past form + an ending
+    // (zapięła + m), so the agglutinated words are not in it.
+    za: ['zapiałem\t3:ć~3', 'zapiąłem\t3:ć~3', 'zapiął\t1:ć~7', 'zapięła\t3:ąć~9', 'zapięli\t3:ąć~8'].join('\n'),
+    pi: 'pisał\t1:ć~10',
     nie_: 'nie\t0:~5',
     nieb: 'niebieski\t0:~4',
     a_: 'a\t0:~5',
@@ -59,6 +63,29 @@
     T.eq(P.lookup(SHARDS.za, TAGS, 'zapiąłem').map((x) => x.word), ['zapiąć']);
     T.eq(P.lookup(SHARDS.za, TAGS, 'zapiałem').map((x) => x.word), ['zapiać']);
   });
+  T.test('lookup: a lowercase root comes before a capitalised one when a lowercase form is typed', () => {
+    const text = 'Kota\t1:~0\nkota\t1:~0';
+    T.eq(P.lookup(text, TAGS, 'kota').map((x) => x.word), ['kot', 'Kot']);
+    T.eq(P.lookup(text, TAGS, 'Kota').map((x) => x.word), ['Kot', 'kot']);
+  });
+  T.test('labelOf: m1.m2.m3 reads as masculine', () => {
+    T.eq(P.labelOf('praet:sg:m1.m2.m3:perf'), 'past verb, singular, masculine, perfective');
+  });
+  T.test('agglutinated: a past form with a personal ending splits into past form + ending', () => {
+    T.eq(P.agglutinated('zapięłam'), [{ base: 'zapięła', number: 'sg', person: 'pri' }]);
+    T.eq(P.agglutinated('ZAPIĘLIŚMY').map((x) => x.base), ['zapięli']);
+    T.eq(P.agglutinated('zapięliście'), [{ base: 'zapięli', number: 'pl', person: 'sec' }]);
+    T.eq(P.agglutinated('pisałeś'), [{ base: 'pisał', number: 'sg', person: 'sec' }]);
+    T.eq(P.agglutinated('pisalem').map((x) => x.base), ['pisal']); // accents are optional
+    T.eq(P.agglutinated('kot'), []);
+    T.eq(P.agglutinated('m'), []);
+  });
+  T.test('pastWithEnding: keeps the past tags that fit the ending and gives the person', () => {
+    const r = P.pastWithEnding([{ word: 'zapiąć', kind: 'verb', tags: [7, 9, 3].map((i) => TAGS[i]) }], { base: 'zapięła', number: 'sg', person: 'pri' });
+    T.eq(r, [{ word: 'zapiąć', kind: 'verb', labels: ['past verb, singular, 1st person, masculine, perfective', 'past verb, singular, 1st person, feminine, perfective'] }]);
+    T.eq(P.pastWithEnding([{ word: 'zapiąć', kind: 'verb', tags: ['praet:pl:m1:perf'] }], { base: 'x', number: 'sg', person: 'pri' }), []);
+    T.eq(P.pastWithEnding([{ word: 'kot', kind: 'noun', tags: ['subst:sg:nom:f'] }], { base: 'x', number: 'sg', person: 'pri' }), []);
+  });
   T.test('lookup: an unknown form, an empty text and a short word', () => {
     T.eq(P.lookup(SHARDS.ko, TAGS, 'kotu'), []);
     T.eq(P.lookup(SHARDS.ko, TAGS, ''), []);
@@ -85,6 +112,14 @@
     const r = await pm.find('kota');
     T.eq(r.roots.map((x) => x.word), ['kot', 'kota']);
     T.eq(f.calls, ['data/polimorf/index.json', 'data/polimorf/tags.json', 'data/polimorf/ko.txt.gz']);
+  });
+  T.test('loader: a form PoliMorf writes as past form + ending is found through the ending', async () => {
+    const f = files();
+    const pm = P.create({ fetch: f.fetch, gunzip: f.gunzip });
+    T.eq(await pm.find('zapięłam'), { roots: [{ word: 'zapiąć', kind: 'verb', labels: ['past verb, singular, 1st person, feminine, perfective'] }] });
+    T.eq(await pm.find('zapięliśmy'), { roots: [{ word: 'zapiąć', kind: 'verb', labels: ['past verb, plural, 1st person, masculine personal, perfective'] }] });
+    T.eq(await pm.find('pisałem'), { roots: [{ word: 'pisać', kind: 'verb', labels: ['past verb, singular, 1st person, masculine, imperfective'] }] });
+    T.eq((await pm.find('zapięłam')).roots.length, 1);
   });
   T.test('loader: a second word in the same shard fetches nothing more', async () => {
     const f = files();
