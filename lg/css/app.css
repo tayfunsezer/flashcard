@@ -179,7 +179,10 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
   padding: 40px 16px; text-align: center;
 }
 .dropzone.over { border-color: var(--accent); background: var(--surface-2); }
-.format-guide { text-align: left; margin: 0 auto 16px; max-width: 640px; }
+.folder-tree { margin: 0 0 8px; overflow-x: auto; font-size: 0.8125rem; line-height: 1.6; color: var(--text-muted); }
+.folder-tree .picked { color: var(--text); font-weight: 600; }
+.load-ways { margin-top: 16px; }
+.load-ways h2 { font-size: 1rem; margin: 0; }
 .format-scroll { overflow-x: auto; }
 .format-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
 .format-table th, .format-table td { border: 1px solid var(--border); padding: 6px 8px; white-space: nowrap; }

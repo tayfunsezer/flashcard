@@ -118,6 +118,12 @@
     T.ok(m.indexOf('september-2026/marked-words/marked_words.json') > m.indexOf('september-2026/marked-words/marked_words-1.json'));
     T.ok(LG.dayexport.repoCandidates('2026-09-01', 'special').every((p) => /-1\.json$/.test(p[2])));
   });
+  T.test('repoExample follows the date and marks the chosen type', () => {
+    const ex = LG.dayexport.repoExample('2026-12-22', 'special');
+    T.eq(ex.map((l) => l.depth + ' ' + l.name), ['0 to-be-repeated-words/', '1 december-2026/', '2 marked-words/', '3 marked_words-22.json', '2 special-attention/', '3 special-attention-22.json']);
+    T.eq(ex.filter((l) => l.picked).map((l) => l.name), ['special-attention-22.json']);
+    T.eq(LG.dayexport.repoExample('2026-09-05', 'marked').filter((l) => l.picked).map((l) => l.name), ['marked_words-5.json']);
+  });
   T.test('findInRepo finds a file spelled with the other separator', async () => {
     const f = fakeDir();
     seed(f, ['october-2026', 'special_attention', 'special_attention-12.json'], '[]');

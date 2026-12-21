@@ -75,8 +75,8 @@
     const go = () => downloadLink(root, input.value, btn);
     btn.addEventListener('click', go);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    return h('div', { class: 'card stack' },
-      h('label', { class: 'field' }, h('span', null, 'Or paste a link to a published table (.tsv, .csv)'), h('div', { class: 'link-row' }, input, btn)),
+    return h('div', { class: 'stack link-form' },
+      h('label', { class: 'field' }, h('span', null, 'A published table (.tsv, .csv), such as a Google Sheet'), h('div', { class: 'link-row' }, input, btn)),
       h('p', { class: 'muted small' }, 'The host must allow downloads from a web page; a Google Sheets "Publish to the web" link does. Refresh (↻) downloads it again. The link is saved in this browser only.'));
   }
 
@@ -90,8 +90,15 @@
     const btn = h('button', { class: 'btn btn-primary', type: 'button' }, 'Load');
     const note = h('span', { class: 'muted small' }, canPick ? 'No folder chosen yet: you pick it on the first load.' : 'Needs Chrome or Edge.');
     let dir = null;
-    const sync = () => { btn.disabled = !canPick || !date.value; };
+    const tree = h('pre', { class: 'folder-tree' });
+    const drawTree = () => {
+      const lines = LG.dayexport.repoExample(date.value || LG.dates.todayISO(), type.value);
+      LG.dom.clear(tree).append(...lines.map((l) => h('span', { class: l.picked ? 'picked' : null },
+        '  '.repeat(l.depth) + l.name + '\n')));
+    };
+    const sync = () => { btn.disabled = !canPick || !date.value; drawTree(); };
     date.addEventListener('input', () => { if (date.value) LG.storage.saveRepeatDate(date.value); sync(); });
+    type.addEventListener('change', drawTree);
     sync();
     const shown = (d) => { note.textContent = 'Folder: ' + d.name; };
     LG.storage.loadReadDirHandle().then((d) => { if (d) { dir = d; shown(d); } }).catch(() => {});
@@ -136,29 +143,36 @@
     };
     const change = canPick ? h('button', { class: 'btn btn-small', type: 'button', onclick: choose }, 'Change folder') : null;
     return h('div', { class: 'card stack repeat-card' },
-      h('strong', null, 'Repeat words'),
+      h('h2', null, '3 \u00b7 Repeat a past day'),
+      h('p', { class: 'muted small' }, 'Re-study a day\u2019s words from your words folder on this computer.'),
       h('div', { class: 'link-row' }, date, type, btn),
-      h('div', { class: 'row' }, note, change));
+      h('div', { class: 'row' }, note, change),
+      LG.dom.fold('What should the folder look like?', [
+        tree,
+        h('p', { class: 'muted small' }, 'Choose the top folder once. Each file is a .json quiz file. Home \u2192 Export a day can create the marked-words files for you.'),
+      ]));
   }
 
-  // The quick-load area above the dropzone: the remembered sheet (when a link is saved) and the repeat-words day.
-  // linkEl is the paste-link card: hidden while a link is saved (Change link reveals it), so there is one button per situation.
-  function quickRow(root, linkEl) {
-    const link = LG.storage.loadLink();
-    const cards = [];
-    if (link) {
-      const btn = h('button', { class: 'btn btn-primary load-sheet', type: 'button' }, 'Load my sheet');
-      btn.addEventListener('click', () => downloadLink(root, link, btn));
+  // With a saved link: one-click load on top. The link input in card 2 stays hidden until Change link.
+  function savedSheet(root, link) {
+    const btn = h('button', { class: 'btn btn-primary load-sheet', type: 'button' }, 'Load my sheet');
+    btn.addEventListener('click', () => downloadLink(root, link, btn));
+    return h('div', { class: 'card stack quick-load' }, h('div', { class: 'btn-row' }, btn));
+  }
+
+  function linkCard(root) {
+    const linkEl = linkRow(root);
+    const parts = [h('h2', null, '2 \u00b7 From a link')];
+    if (LG.storage.loadLink()) {
       const change = h('button', { class: 'btn btn-small change-link', type: 'button', onclick: () => {
         const hide = !linkEl.classList.contains('hidden');
         linkEl.classList.toggle('hidden', hide);
         change.textContent = hide ? 'Change link' : 'Hide link';
       } }, 'Change link');
       linkEl.classList.add('hidden');
-      cards.push(h('div', { class: 'card stack' }, h('div', { class: 'btn-row' }, btn, change)));
+      parts.push(h('p', { class: 'muted small' }, 'Your saved link loads with Load my sheet at the top.'), h('div', { class: 'row' }, change));
     }
-    cards.push(repeatCard(root));
-    return h('div', { class: 'stack quick-load' }, cards);
+    return h('div', { class: 'card stack link-card' }, parts, linkEl);
   }
 
   // How a word list should look: a small spreadsheet-like table with three example rows.
@@ -187,17 +201,12 @@
     const app = LG.app;
     const zone = h('div', { class: 'dropzone' },
       h('p', null, 'Drop an .xlsx, .csv, .tsv or .json file here'),
-      formatGuide(),
       h('div', { class: 'btn-row', style: 'justify-content:center' },
         h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
           // The plain file input: the File System Access picker can stay silent on file:// pages in Edge.
           const file = await LG.dom.pickFile(LG.importer.ACCEPT);
           if (file) readAndShow(root, file, null);
-        } }, 'Choose file'),
-        h('button', { class: 'btn', type: 'button', onclick: () => {
-          const res = LG.importer.rowsToDataset(LG.sampleRows, { learnColumn: 1 });
-          renderLanguages(root, { res, rows: LG.sampleRows, fileName: 'Sample data', encoding: 'utf-8', langs: { langSource: 'en', langTarget: 'pl' } });
-        } }, 'Try with sample data')));
+        } }, 'Choose file')));
     zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
     zone.addEventListener('dragleave', () => zone.classList.remove('over'));
     zone.addEventListener('drop', (e) => {
@@ -212,7 +221,11 @@
         ? item.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null);
       LG.dom.withTimeout(handlePromise, 1500, null).then((handle) => readAndShow(root, f, handle && handle.kind === 'file' ? handle : null));
     });
-    const linkEl = linkRow(root);
+    const sample = h('button', { class: 'btn', type: 'button', onclick: () => {
+      const res = LG.importer.rowsToDataset(LG.sampleRows, { learnColumn: 1 });
+      renderLanguages(root, { res, rows: LG.sampleRows, fileName: 'Sample data', encoding: 'utf-8', langs: { langSource: 'en', langTarget: 'pl' } });
+    } }, 'Try with sample data');
+    const link = LG.storage.loadLink();
     LG.dom.clear(root).append(h('div', { class: 'screen' },
       h('div', { class: 'topbar' }, h('h1', null, 'Load a word list'),
         h('div', { class: 'btn-row' },
@@ -221,7 +234,12 @@
           h('a', { class: 'btn btn-link', href: '?screen=translate', target: '_blank', rel: 'noopener' }, 'Translate'),
           app.dataset ? h('button', { class: 'btn', type: 'button', onclick: () => app.go('home') }, 'Back') : null)),
       error ? h('div', { class: 'banner banner-error', role: 'alert' }, h('span', null, prefix + error)) : null,
-      quickRow(root, linkEl), zone, linkEl));
+      h('div', { class: 'row' }, h('span', null, 'Pick one of three ways. New here?'), sample),
+      h('div', { class: 'stack load-ways' },
+        link ? savedSheet(root, link) : null,
+        h('div', { class: 'card stack' }, h('h2', null, '1 \u00b7 From a file'), zone, LG.dom.fold('How should the file look?', formatGuide())),
+        linkCard(root),
+        repeatCard(root))));
   }
 
   async function readAndShow(root, file, handle = null, sourceUrl = null) {

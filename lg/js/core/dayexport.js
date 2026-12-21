@@ -88,5 +88,16 @@
     }
   }
 
-  LG.dayexport = { datesIn, relPath, dayQuiz, writeToRepo, repoCandidates, findInRepo, monthFolderExists };
+  // The folder layout for one date, as lines of a tree; `picked` is the file the chosen type loads.
+  function repoExample(date, type) {
+    const lines = [{ depth: 0, name: 'to-be-repeated-words/', picked: false }];
+    for (const t of ['marked', 'special']) {
+      const [month, folder, file] = repoCandidates(date, t)[0];
+      if (lines.length === 1) lines.push({ depth: 1, name: month + '/', picked: false });
+      lines.push({ depth: 2, name: folder + '/', picked: false }, { depth: 3, name: file, picked: t === type });
+    }
+    return lines;
+  }
+
+  LG.dayexport = { repoExample, datesIn, relPath, dayQuiz, writeToRepo, repoCandidates, findInRepo, monthFolderExists };
 })(globalThis.LG = globalThis.LG || {});
