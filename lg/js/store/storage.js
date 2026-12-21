@@ -5,6 +5,7 @@
   const REPEAT_DATE_KEY = 'lg.repeatDate';
   // Verb forms fetched from Wiktionary, keyed by the verb as typed; never part of lg.state.
   const VERBCACHE_KEY = 'lg.verbcache';
+  const LEMMACACHE_KEY = 'lg.lemmacache';
   const TRANSLATE_KEY = 'lg.translate';
   const DRILL_KEY = 'lg.drill';
   // The Home filters, remembered until a new word list is loaded; never part of lg.state.
@@ -131,6 +132,29 @@
     }
   }
 
+  // Roots found online (LG.lemma), keyed by the typed form; own key, never part of 'lg.state'.
+  function loadLemmaCache(store) {
+    try {
+      if (store === undefined) store = globalThis.localStorage;
+      const raw = store.getItem(LEMMACACHE_KEY);
+      if (!raw) return {};
+      const v = JSON.parse(raw);
+      return v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveLemmaCache(cache, store) {
+    try {
+      if (store === undefined) store = globalThis.localStorage;
+      store.setItem(LEMMACACHE_KEY, JSON.stringify(cache || {}));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Translate screen: the last language pair and the recent lookups (own key, never part of 'lg.state').
   function loadTranslate(store) {
     let raw = null;
@@ -217,5 +241,5 @@
   async function saveNotes(notes) { await run('readwrite', (s) => s.put(notes, NOTES_KEY)); }
   async function loadNotes() { const v = await run('readonly', (s) => s.get(NOTES_KEY)); return v === undefined ? null : v; }
 
-  LG.storage = { saveNotes, loadNotes, STATE_KEY, LINK_KEY, REPEAT_DATE_KEY, loadRepeatDate, saveRepeatDate, loadVerbCache, saveVerbCache, TRANSLATE_KEY, loadTranslate, saveTranslate, DRILL_KEY, loadDrill, saveDrill, FILTERS_KEY, loadFilters, saveFilters, loadState, saveState, loadLink, saveLink, saveDataset, loadDataset, clearDataset, saveHandle, loadHandle, saveDirHandle, loadDirHandle, saveReadDirHandle, loadReadDirHandle };
+  LG.storage = { saveNotes, loadNotes, STATE_KEY, LINK_KEY, REPEAT_DATE_KEY, loadRepeatDate, saveRepeatDate, loadVerbCache, saveVerbCache, loadLemmaCache, saveLemmaCache, TRANSLATE_KEY, loadTranslate, saveTranslate, DRILL_KEY, loadDrill, saveDrill, FILTERS_KEY, loadFilters, saveFilters, loadState, saveState, loadLink, saveLink, saveDataset, loadDataset, clearDataset, saveHandle, loadHandle, saveDirHandle, loadDirHandle, saveReadDirHandle, loadReadDirHandle };
 })(globalThis.LG = globalThis.LG || {});

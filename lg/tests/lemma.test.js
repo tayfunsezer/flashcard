@@ -45,4 +45,145 @@
     T.eq(L.localRoots(idx, null), []);
     T.eq(L.localRoots(idx, 'pisać'), []); // the infinitive is LG.verbs.find's job
   });
+  // Real en.wiktionary.org wikitext (fetched 2026-12-21), trimmed to the Polish section where the page is long.
+  const IDE = `{{also|Appendix:Variations of "ide"}}
+==Polish==
+
+===Pronunciation===
+{{pl-pr|a=LL-Q809 (pol)-Olaf-idę.wav|hh=Idę}}
+
+===Verb===
+{{head|pl|verb form}}
+
+# {{inflection of|pl|iść||1|s|pres}}
+#: {{uxi|pl|Walcie się, '''idę''' do domu.|Screw you guys, I'm going home.}}`;
+  const ZAPIALEM = `==Polish==
+
+===Etymology===
+{{ety|pl|nl=1}}
+
+===Pronunciation===
+{{pl-pr}}
+
+===Verb===
+{{pl-head|verb form|zapiąć}}`;
+  const MIALEM = `==Polish==
+
+===Pronunciation===
+{{pl-pr|a=LL-Q809 (pol)-Olaf-miałem.wav}}
+
+===Etymology 1===
+{{ety|pl|nl=1}}
+
+====Verb====
+{{pl-head|verb form|mieć}}
+
+===Etymology 2===
+{{ety|pl|nl=1}}
+
+====Noun====
+{{pl-head|noun form|miał|g=m-in}}
+
+===Further reading===
+* {{R:pl:PWN}}`;
+  const KOTA = `==Polish==
+
+===Pronunciation===
+{{pl-pr|a=LL-Q809 (pol)-Olaf-kota.wav}}
+
+===Noun===
+{{pl-head|noun form|kot|g=m-anml}}
+
+==Swedish==
+
+===Noun===
+{{sv-noun|c}}
+# {{inflection of|sv|kot||def|s}}`;
+  const SWEDISH_ONLY = '==Swedish==\n\n===Noun===\n{{sv-noun|c}}';
+  const GEN_PL = '==Polish==\n\n===Verb===\n{{head|pl|verb form}}\n\n# {{inflection of|pl|pisać||3|p|past|m-pr|;|f|s|pres|lang=pl}}';
+
+  T.test('parseEn: inflection of gives the root and what the form is', () => {
+    T.eq(L.parseEn(IDE), { roots: [{ word: 'iść', kind: 'verb', labels: ['1st person, singular, present'] }] });
+  });
+  T.test('parseEn: pl-head alone gives the root without grammar', () => {
+    T.eq(L.parseEn(ZAPIALEM), { roots: [{ word: 'zapiąć', kind: 'verb', labels: [] }] });
+  });
+  T.test('parseEn: a verb form and a noun form on one page give both roots, with their kinds', () => {
+    T.eq(L.parseEn(MIALEM), { roots: [{ word: 'mieć', kind: 'verb', labels: [] }, { word: 'miał', kind: 'noun', labels: [] }] });
+  });
+  T.test('parseEn: only the Polish section counts', () => {
+    T.eq(L.parseEn(KOTA), { roots: [{ word: 'kot', kind: 'noun', labels: [] }] });
+  });
+  T.test('parseEn: no Polish section, no text or no root gives null', () => {
+    T.eq(L.parseEn(SWEDISH_ONLY), null);
+    T.eq(L.parseEn(''), null);
+    T.eq(L.parseEn(null), null);
+    T.eq(L.parseEn('==Polish==\n\n===Interjection===\n{{pl-head|interjection}}'), null);
+  });
+  T.test('parseEn: several tag sets give one label each; named arguments are skipped', () => {
+    const r = L.parseEn(GEN_PL);
+    T.eq(r.roots.length, 1);
+    T.eq(r.roots[0].word, 'pisać');
+    T.eq(r.roots[0].kind, 'verb');
+    T.eq(r.roots[0].labels, ['3rd person, plural, past, m-pr', 'feminine, singular, present']);
+  });
+
+  const okRes = (body) => ({ ok: true, status: 200, json: async () => body });
+  const page = (text) => ({ query: { pages: [{ title: 'x', revisions: [{ slots: { main: { content: text } } }] }] } });
+
+  T.test('url asks en.wiktionary with an encoded title and open CORS', () => {
+    const u = L.url('zapiąłem');
+    T.ok(u.startsWith('https://en.wiktionary.org/w/api.php?'));
+    T.ok(u.includes('origin=*'));
+    T.ok(u.endsWith('titles=' + encodeURIComponent('zapiąłem')));
+  });
+  T.test('fetchRoots: a good response gives roots', async () => {
+    const calls = [];
+    const res = await L.fetchRoots('idę', async (u) => { calls.push(u); return okRes(page(IDE)); });
+    T.eq(res, { roots: [{ word: 'iść', kind: 'verb', labels: ['1st person, singular, present'] }] });
+    T.eq(calls.length, 1);
+  });
+  T.test('fetchRoots maps failures to errors and never throws', async () => {
+    T.eq(await L.fetchRoots('x', async () => ({ ok: false, status: 429, json: async () => ({}) })), { error: 'ratelimit' });
+    T.eq(await L.fetchRoots('x', async () => ({ ok: false, status: 500, json: async () => ({}) })), { error: 'network' });
+    T.eq(await L.fetchRoots('x', () => Promise.reject(new Error('down'))), { error: 'network' });
+    T.eq(await L.fetchRoots('x', () => { throw new Error('sync'); }), { error: 'network' });
+    T.eq(await L.fetchRoots('x', async () => okRes({})), { error: 'notfound' });
+    T.eq(await L.fetchRoots('x', async () => okRes({ query: { pages: [{ title: 'x', missing: true }] } })), { error: 'notfound' });
+    T.eq(await L.fetchRoots('x', async () => okRes(page(SWEDISH_ONLY))), { error: 'notfound' });
+    T.eq(await L.fetchRoots('  ', async () => okRes(page(IDE))), { error: 'notfound' });
+  });
+
+  const ENTRY = { roots: [{ word: 'zapiąć', kind: 'verb', labels: [] }] };
+  T.test('cache: key keeps accents (zapiąłem and zapialem are different pages)', () => {
+    T.eq(L.cacheKey('  Zapiąłem. '), 'zapiąłem');
+    T.ok(L.cacheKey('zapiąłem') !== L.cacheKey('zapialem'));
+  });
+  T.test('cache: put then get; a bad entry is a miss', () => {
+    const c = L.cachePut({}, 'zapiąłem', ENTRY);
+    T.eq(L.cacheGet(c, 'zapiąłem'), ENTRY);
+    T.eq(L.cacheGet(c, 'nic'), null);
+    const bad = { a: { roots: 'x' }, b: { roots: [{ word: '', kind: 'verb', labels: [] }] }, c: null, d: { roots: [] } };
+    for (const k of Object.keys(bad)) T.eq(L.cacheGet(bad, k), null);
+    T.ok(L.validEntry(ENTRY));
+    T.ok(!L.validEntry({ roots: [{ word: 'x', kind: 'verb', labels: [1] }] }));
+  });
+  T.test('cache: keeps at most max keys, dropping the oldest', () => {
+    let c = {};
+    for (let i = 0; i < 5; i++) c = L.cachePut(c, 'k' + i, ENTRY, 3);
+    T.eq(Object.keys(c), ['k2', 'k3', 'k4']);
+    c = L.cachePut(c, 'k2', ENTRY, 3); // a rewrite makes it the newest
+    T.eq(Object.keys(c), ['k3', 'k4', 'k2']);
+  });
+  T.test('lemma cache storage round trip', () => {
+    const mem = {};
+    const store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+    T.eq(LG.storage.loadLemmaCache(store), {});
+    T.ok(LG.storage.saveLemmaCache({ a: ENTRY }, store));
+    T.eq(LG.storage.loadLemmaCache(store), { a: ENTRY });
+    mem['lg.lemmacache'] = '[1,2]';
+    T.eq(LG.storage.loadLemmaCache(store), {});
+    mem['lg.lemmacache'] = 'not json';
+    T.eq(LG.storage.loadLemmaCache(store), {});
+  });
 })();

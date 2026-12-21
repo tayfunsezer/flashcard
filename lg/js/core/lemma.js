@@ -63,5 +63,116 @@
     return hits.map((h) => ({ word: h.word, labels: h.labels }));
   }
 
-  LG.lemma = { localRoots };
+  // ---- en.wiktionary: the root of a form that the local data does not know ----
+  const API = 'https://en.wiktionary.org/w/api.php';
+  const CACHE_MAX = 400;
+  const TAGS = { 1: '1st person', 2: '2nd person', 3: '3rd person', s: 'singular', p: 'plural', m: 'masculine', f: 'feminine', n: 'neuter',
+    pres: 'present', past: 'past', fut: 'future', imp: 'imperative', inf: 'infinitive', nom: 'nominative', gen: 'genitive', dat: 'dative',
+    acc: 'accusative', ins: 'instrumental', loc: 'locative', voc: 'vocative', pasv: 'passive', act: 'active', impf: 'imperfective', pf: 'perfective' };
+  const KINDS = { verb: 'verb', noun: 'noun', adjective: 'adjective', adverb: 'adverb', participle: 'participle', numeral: 'numeral', pronoun: 'pronoun' };
+
+  function url(title) {
+    return API + '?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
+  }
+
+  // The "==Polish==" part of an en.wiktionary page (up to the next language), or null.
+  function polishSection(text) {
+    const start = text.search(/^==Polish==[ \t]*$/m);
+    if (start < 0) return null;
+    const rest = text.slice(start + 10);
+    const end = rest.search(/^==[^=]/m);
+    return end < 0 ? rest : rest.slice(0, end);
+  }
+
+  // {{inflection of|pl|ROOT||1|s|pres}} -> the root and one label per tag set ("1st person, singular, present").
+  function inflection(args) {
+    const parts = args.split('|').map((x) => x.trim());
+    const root = parts[0];
+    const sets = [[]];
+    for (const a of parts.slice(2)) { // parts[1] is the alternative form of the root
+      if (a === ';') { sets.push([]); continue; }
+      if (!a || /^[a-z]+=/.test(a)) continue;
+      sets[sets.length - 1].push(TAGS[a] || a);
+    }
+    return { root, labels: sets.filter((x) => x.length).map((x) => x.join(', ')) };
+  }
+
+  // Roots of a Polish form page: [{ word, kind, labels }] or null. kind comes from the part-of-speech heading
+  // or the "noun form" in {{pl-head|noun form|ROOT}}.
+  function parseEn(text) {
+    const sec = typeof text === 'string' ? polishSection(text) : null;
+    if (!sec) return null;
+    const roots = [];
+    const add = (word, kind, labels) => {
+      if (!word) return;
+      let r = roots.find((x) => x.word === word && x.kind === kind);
+      if (!r) { r = { word, kind, labels: [] }; roots.push(r); }
+      for (const l of labels) if (!r.labels.includes(l)) r.labels.push(l);
+    };
+    let kind = 'other';
+    for (const line of sec.split('\n')) {
+      const h = line.match(/^(={3,})\s*([^=]+?)\s*\1\s*$/);
+      if (h) { kind = KINDS[h[2].toLowerCase()] || 'other'; continue; }
+      const head = line.match(/\{\{pl-head\|([a-z]+) form\|([^|}]+)/);
+      if (head) add(head[2].trim(), KINDS[head[1]] || 'other', []);
+      const inf = line.match(/\{\{inflection of\|pl\|([^}]*)\}\}/);
+      if (inf) { const r = inflection(inf[1]); add(r.root, kind, r.labels); }
+    }
+    return roots.length ? { roots } : null;
+  }
+
+  // Never rejects: { roots } or { error: 'notfound' | 'network' | 'ratelimit' }.
+  async function fetchRoots(title, fetchFn) {
+    const t = typeof title === 'string' ? title.trim() : '';
+    if (!t) return { error: 'notfound' };
+    let res;
+    try {
+      res = await (fetchFn || globalThis.fetch)(url(t));
+    } catch (e) {
+      return { error: 'network' };
+    }
+    if (!res || res.status === 429) return { error: res ? 'ratelimit' : 'network' };
+    if (!res.ok) return { error: 'network' };
+    let json;
+    try { json = await res.json(); } catch (e) { return { error: 'network' }; }
+    let text;
+    try {
+      const pg = json && json.query && json.query.pages && json.query.pages[0];
+      if (!pg || pg.missing) return { error: 'notfound' };
+      text = pg.revisions[0].slots.main.content;
+    } catch (e) {
+      return { error: 'notfound' };
+    }
+    const p = parseEn(text);
+    return p || { error: 'notfound' };
+  }
+
+  // ---- cache of online answers (stored by LG.storage.loadLemmaCache / saveLemmaCache) ----
+  // The key keeps accents: Wiktionary has zapiąłem, not zapialem.
+  function cacheKey(text) {
+    return LG.wikt.title(text);
+  }
+
+  function validEntry(e) {
+    return !!e && typeof e === 'object' && Array.isArray(e.roots) && e.roots.length > 0
+      && e.roots.every((r) => !!r && typeof r.word === 'string' && r.word !== '' && typeof r.kind === 'string'
+        && Array.isArray(r.labels) && r.labels.every((l) => typeof l === 'string'));
+  }
+
+  function cacheGet(cache, key) {
+    const e = cache && cache[key];
+    return validEntry(e) ? e : null;
+  }
+
+  // A new cache object with the entry as the newest; at most max keys stay (the oldest go).
+  function cachePut(cache, key, entry, max) {
+    const out = Object.assign({}, cache);
+    delete out[key];
+    out[key] = entry;
+    const keys = Object.keys(out);
+    for (let i = 0; i < keys.length - (max || CACHE_MAX); i++) delete out[keys[i]];
+    return out;
+  }
+
+  LG.lemma = { localRoots, url, parseEn, fetchRoots, cacheKey, validEntry, cacheGet, cachePut };
 })(globalThis.LG = globalThis.LG || {});
