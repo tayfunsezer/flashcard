@@ -37,7 +37,8 @@
     const typed = clean(text);
     if (!typed) return [];
     const q = LG.text.fold(typed, 'pl');
-    const want = new Set(prefer || []);
+    const set = new Set(Array.isArray(prefer) ? prefer : []);
+    const want = { has: typeof prefer === 'function' ? prefer : (w) => set.has(w) };
     const hits = [];
     let order = 0;
     for (const [key, words] of idx.byKey) {
@@ -174,5 +175,5 @@
     return out;
   }
 
-  LG.lemma = { localRoots, url, parseEn, fetchRoots, cacheKey, validEntry, cacheGet, cachePut };
+  LG.lemma = { clean, localRoots, url, parseEn, fetchRoots, cacheKey, validEntry, cacheGet, cachePut };
 })(globalThis.LG = globalThis.LG || {});

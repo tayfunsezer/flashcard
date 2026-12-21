@@ -29,6 +29,9 @@
     T.eq(L.localRoots(idx, 'zapialem', ['zapiąć']).map((r) => r.word), ['zapiąć', 'zapiać']);
     T.eq(L.localRoots(idx, 'zapiałem', ['zapiąć']).map((r) => r.word), ['zapiać', 'zapiąć']); // exact still wins
   });
+  T.test('localRoots: prefer may be a function', () => {
+    T.eq(L.localRoots(idx, 'zapialem', (w) => w === 'zapiąć').map((r) => r.word), ['zapiąć', 'zapiać']);
+  });
   T.test('localRoots: a leading or trailing się is dropped', () => {
     T.eq(L.localRoots(idx, 'bałem się').map((r) => r.word), ['bać']);
     T.eq(L.localRoots(idx, 'się bałam').map((r) => r.word), ['bać']);

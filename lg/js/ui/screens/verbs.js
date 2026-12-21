@@ -615,6 +615,52 @@
       }
       return true;
     };
+    // The typed text is not an infinitive: it may be a form of a verb (zapiąłem). Local SJP data first, then en.wiktionary.
+    const notFound = (text, add, error) => {
+      clear(msg).append(h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '". Check the spelling.'), h('div', null, wiktButton(text, null, false, add)));
+      if (error === 'network') clear(note).append(h('p', { class: 'small' }, 'No connection, so the online root lookup was skipped. The local verbs still work.'));
+      else if (error === 'ratelimit') clear(note).append(h('p', { class: 'small' }, 'Wiktionary asked us to slow down. Try again in a few seconds.'));
+    };
+    const formLine = (typed, root, labels, online) => h('p', { class: 'small' }, '"' + typed + '" is a form of ',
+      h('strong', { lang: 'pl' }, root), labels.length ? ' (' + labels.join('; ') + ')' : '', online ? ' \u00b7 from en.wiktionary' : '');
+    // roots: [{ word, labels }] of verbs. One opens at once; several are offered as buttons, as for infinitives.
+    const pickRoot = (typed, roots, add, online) => {
+      const show = async (r) => {
+        const ok = LG.verbs.entry(index, r.word) ? (open(r.word, add), true) : await live(r.word, add);
+        if (ok !== false && msg.isConnected) msg.append(formLine(typed, r.word, r.labels, online));
+      };
+      if (roots.length === 1) { show(roots[0]); return; }
+      clear(msg).append(h('p', { class: 'small' }, '"' + typed + '" fits more than one verb. Choose one:'),
+        h('div', { class: 'stack' }, roots.map((r) => h('div', { class: 'btn-row' },
+          h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => show(r) }, r.word),
+          h('span', { class: 'muted small' }, r.labels.join('; '))))));
+    };
+    const findRoot = async (text, add) => {
+      const my = reqToken;
+      const items = LG.app.ctx && LG.app.ctx.items;
+      const local = LG.lemma.localRoots(index, text, (w) => !!LG.verbs.aspectFor(items || [], w));
+      if (local.length) { pickRoot(text, local, add, false); return; }
+      const key = LG.lemma.cacheKey(LG.lemma.clean(text));
+      if (!key) { notFound(text, add, null); return; }
+      let entry = null;
+      let error = null;
+      try { entry = LG.lemma.cacheGet(LG.storage.loadLemmaCache(), key); } catch (e) { entry = null; }
+      if (!entry) {
+        clear(msg).append(h('p', { class: 'small' }, 'Not in the local verbs. Looking it up online\u2026'));
+        const res = await LG.lemma.fetchRoots(key);
+        if (my !== reqToken || !msg.isConnected) return;
+        if (res.roots) {
+          entry = res;
+          try { LG.storage.saveLemmaCache(LG.lemma.cachePut(LG.storage.loadLemmaCache(), key, entry)); } catch (e) { /* the cache is optional */ }
+        } else error = res.error;
+      }
+      if (!entry) { notFound(text, add, error); return; }
+      const verbs = entry.roots.filter((r) => r.kind === 'verb');
+      if (verbs.length) { pickRoot(text, verbs, add, true); return; }
+      const other = entry.roots[0];
+      clear(msg).append(h('p', { class: 'small nf-line' }, '"' + text + '" is a form of ', h('strong', { lang: 'pl' }, other.word),
+        ' (' + other.kind + '), not a verb. Verb forms only covers verbs.'));
+    };
     const find = (add) => {
       reqToken++;
       const text = input.value.trim();
@@ -622,10 +668,7 @@
       if (!add) setShown([]);
       if (!text) { clear(msg).append(h('p', { class: 'small' }, 'Type a verb first.')); return; }
       const hits = LG.verbs.find(index, text);
-      if (!hits.length) {
-        clear(msg).append(h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '". Check the spelling.'), h('div', null, wiktButton(text, null, false, add)));
-        return;
-      }
+      if (!hits.length) { findRoot(text, add); return; }
       const typed = LG.text.lower(LG.text.normalizeCell(text), 'pl');
       const exact = hits.find((w) => w === typed);
       if (hits.length === 1 || exact) { open(exact || hits[0], add); return; }
