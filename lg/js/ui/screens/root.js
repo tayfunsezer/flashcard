@@ -35,6 +35,16 @@
 
       const line = (text, cls) => h('p', { class: cls || 'small' }, text);
 
+      // What the typed form is. A verb form's reading is short and useful (past, 1st person, feminine), so it stays
+      // in view. A noun or adjective form can be many cases and genders at once, which hides the root, so it is folded.
+      function grammar(typed, r, shown, more) {
+        if (!r.labels.length) return null;
+        const text = shown.join('; ') + (more > 0 ? '; +' + more + ' more' : '');
+        if (r.kind === 'verb') return h('p', { class: 'small', style: 'margin:0' }, '"' + typed + '": ' + text);
+        return LG.dom.fold('Grammar of "' + typed + '" (' + r.labels.length + (r.labels.length === 1 ? ' reading' : ' readings') + ')',
+          h('p', { class: 'small', style: 'margin:0' }, r.labels.join('; ')));
+      }
+
       // roots: [{ word, kind, labels }]
       function showRoots(typed, roots, from) {
         clear(result);
@@ -47,7 +57,7 @@
               h('strong', { lang: 'pl', style: 'font-size:1.2em' }, r.word),
               KIND_NAME[r.kind] ? h('span', { class: 'muted small' }, KIND_NAME[r.kind]) : null,
               LG.speech && LG.speech.icon ? LG.speech.icon(r.word, 'pl') : null),
-            r.labels.length ? h('p', { class: 'small', style: 'margin:0' }, '"' + typed + '": ' + shown.join('; ') + (more > 0 ? '; +' + more + ' more' : '')) : null,
+            grammar(typed, r, shown, more),
             r.kind === 'verb' ? h('a', { class: 'btn btn-small', href: '?screen=verbs&verb=' + encodeURIComponent(r.word), target: '_blank', rel: 'noopener' }, 'Open in Verb forms') : null));
         }
       }
