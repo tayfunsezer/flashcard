@@ -1,5 +1,5 @@
 (function (LG) {
-  // Built-in sample data (Polish in column 1, English translation in column 2): 4 categories, 3 dates, half sentences.
+  // Built-in sample data (Polish in column 1, English translation in column 2): 5 categories, 3 dates, words, sentences and verb aspect pairs.
   const D1 = '13-10-2026';
   const D2 = '20-10-2026';
   const D3 = '24-10-2026';
@@ -48,5 +48,12 @@
     ['Mój kolega pracuje w poniedziałki z domu.', 'My colleague works from home on Mondays.', D2, 'Work'],
     ['Jest późno, idę do domu.', 'It is late, I am going home.', D3, 'Work'],
     ['Nasze biuro jest na czwartym piętrze.', 'Our office is on the fourth floor.', D3, 'Work'],
+
+    ['robić (impf.) & zrobić (pf.)', 'to do', D1, 'Verbs'],
+    ['pisać (impf.) & napisać (pf.)', 'to write', D1, 'Verbs'],
+    ['czytać (impf.) & przeczytać (pf.)', 'to read', D2, 'Verbs'],
+    ['kupować (impf.) & kupić (pf.)', 'to buy', D2, 'Verbs'],
+    ['otwierać (impf.) & otworzyć (pf.)', 'to open', D3, 'Verbs'],
+    ['pytać (impf.) & zapytać (pf.) o coś', 'to ask about something', D3, 'Verbs'],
   ];
 })(globalThis.LG = globalThis.LG || {});
