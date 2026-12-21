@@ -32,6 +32,15 @@ else {
   result.failures.push({ name: 'index.html script order', error: new Error('expected ' + JSON.stringify(expected) + ' in order, found ' + JSON.stringify(found)) });
 }
 
+// The PoliMorf data may only be shipped with its licence text (spec 2026-12-21-verb-root-lookup-design.md).
+const licenceFile = path.join(root, 'data', 'polimorf', 'LICENSE.txt');
+const licence = fs.existsSync(licenceFile) ? fs.readFileSync(licenceFile, 'utf8') : '';
+if (/Redistribution and use in source and binary forms/.test(licence) && /Copyright/i.test(licence)) result.passed++;
+else {
+  result.failed++;
+  result.failures.push({ name: 'data/polimorf/LICENSE.txt present with the BSD text', error: new Error('missing, empty or not the licence text') });
+}
+
 for (const f of result.failures) console.log('FAIL ' + f.name + '\n  ' + (f.error && f.error.message));
 console.log(result.passed + ' passed, ' + result.failed + ' failed');
 process.exit(result.failed ? 1 : 0);

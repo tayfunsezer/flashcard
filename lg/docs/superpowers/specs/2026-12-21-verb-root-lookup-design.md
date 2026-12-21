@@ -1,6 +1,6 @@
 # Find the root of a word: Look up fallback and a Find root tool
 
-Date: 2026-12-21. Status: draft, waiting for the owner's approval. Size: a project (two parts, one shared module).
+Date: 2026-12-21. Status: approved 2026-12-21, built on branch `word-root-lookup`. Size: a project (two parts, one shared module).
 
 ## Intent
 
@@ -138,3 +138,11 @@ PoliMorf and SGJP are 2-clause BSD. The licence requires the copyright notice an
 - The repo grows by about 17 MB on first commit and by the same again for each regeneration from a new PoliMorf version.
 - The Find root screen sits in a new tab as `?screen=root`, like Translate.
 - The `verb` query parameter on `?screen=verbs` is new.
+
+## Changes found while building (2026-12-21)
+
+- **PoliMorf has no 1st/2nd person past as one word.** `zapiąłem`, `pisałam`, `zrobiliśmy` are not in it: it lists `zapiął` and the ending `em` (tag `aglt`) separately. `LG.polimorf` therefore splits a typed form into past form + ending when the direct lookup finds nothing (`agglutinated`, `pastWithEnding`) and writes the person itself. The online fallback also covers conditionals (`zrobiłbym`).
+- **Cache key keeps accents** (`LG.wikt.title`), not the folded form, because en.wiktionary has `zapiąłem` and no `zapialem`.
+- **Lookup ordering in PoliMorf:** a typed form that matches a line exactly (accents and all) hides the accent-folded lines; a lowercase root comes before a capitalised one (kot before the surname Kot) when a lowercase form was typed. `m1.m2.m3` is shown as "masculine".
+- **Measured result of the data build** (PoliMorf 0.6.7, `tools/polimorf_shards.py`, about 90 s): 884 shards, 17.3 MB gzipped, largest 299 KB, maximum depth 7 (the `nie` group splits down to 7 letters).
+- **Look up:** the `?verb=<headword>` parameter opens that verb once (local data, else the pl.wiktionary table).
