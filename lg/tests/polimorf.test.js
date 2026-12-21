@@ -94,6 +94,15 @@
     T.eq(P.lookup(text, tags, 'doładujący')[0].labels, ['active participle']);
     T.eq(P.lookup(text, tags, 'doładuję')[0].labels, ['present/future verb, singular, 1st person, imperfective']);
   });
+  T.test('lookup: an adjective or adverb form says only its degree, and only when it is not the plain one', () => {
+    const tags = ['adj:sg:gen:m1.m2.m3.n:sup', 'adj:sg:acc:m1.m2:sup', 'adj:sg:nom:m1:pos', 'adj:sg:nom:m1:com', 'adv:sup', 'adv:pos'];
+    const text = ['najlepszego\t0:~0,1', 'dobry\t0:~2', 'lepszy\t0:~3', 'najlepiej\t0:~4', 'dobrze\t0:~5'].join('\n');
+    T.eq(P.lookup(text, tags, 'najlepszego'), [{ word: 'najlepszego', kind: 'adjective', labels: ['superlative'] }]);
+    T.eq(P.lookup(text, tags, 'dobry'), [{ word: 'dobry', kind: 'adjective', labels: [] }]);
+    T.eq(P.lookup(text, tags, 'lepszy')[0].labels, ['comparative']);
+    T.eq(P.lookup(text, tags, 'najlepiej'), [{ word: 'najlepiej', kind: 'adverb', labels: ['superlative'] }]);
+    T.eq(P.lookup(text, tags, 'dobrze')[0].labels, []);
+  });
   T.test('lookup: an unknown form, an empty text and a short word', () => {
     T.eq(P.lookup(SHARDS.ko, TAGS, 'kotu'), []);
     T.eq(P.lookup(SHARDS.ko, TAGS, ''), []);

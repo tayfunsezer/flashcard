@@ -45,8 +45,17 @@
   // What a verb-derived noun or adjective form is, named by its class only: "gerund", not "gerund, singular,
   // nominative/accusative, neuter, perfective, affirmative". The learner needs the verb, not the cases.
   const NOMINAL = new Set(['ger', 'ppas', 'pact', 'pcon', 'pant']);
+  // An adjective or adverb form is only worth a note when it is a comparative or superlative (najlepszego of
+  // dobry); its cases and genders are left out, and the plain degree says nothing.
+  const DEGREE = { sup: 'superlative', com: 'comparative' };
   function readingOf(tag) {
-    return NOMINAL.has(classOf(tag)) ? CLASSES[classOf(tag)] : labelOf(tag);
+    const c = classOf(tag);
+    if (NOMINAL.has(c)) return CLASSES[c];
+    if (c === 'adj' || c === 'adja' || c === 'adjp' || c === 'adjc' || c === 'adv') {
+      const field = String(tag).split(':').find((f) => DEGREE[f]);
+      return field ? DEGREE[field] : '';
+    }
+    return labelOf(tag);
   }
 
   function kindOf(tag) {
@@ -114,7 +123,7 @@
     const capital = /\p{Lu}/u.test(String(text == null ? '' : text));
     const isCap = (w) => /^\p{Lu}/u.test(w);
     return lookupRaw(shardText, tags, text)
-      .map((r) => ({ word: r.word, kind: r.kind, labels: r.tags.map(readingOf).filter((l, i, a) => a.indexOf(l) === i) }))
+      .map((r) => ({ word: r.word, kind: r.kind, labels: r.tags.map(readingOf).filter((l, i, a) => l && a.indexOf(l) === i) }))
       .map((r, i) => ({ r, i }))
       .sort((a, b) => (isCap(a.r.word) === capital ? 0 : 1) - (isCap(b.r.word) === capital ? 0 : 1) || a.i - b.i)
       .map((x) => x.r);

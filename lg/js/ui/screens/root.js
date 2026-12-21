@@ -35,9 +35,12 @@
 
       const line = (text, cls) => h('p', { class: cls || 'small' }, text);
 
-      // What the typed form is, for verbs only: "past, 1st person, feminine" is short and tells you something.
+      // What the typed form is, for verbs (and the degree of an adjective or adverb): "past, 1st person, feminine" is short and tells you something.
       // Case and gender readings of nouns and adjectives are left out: one form has many of them and they hide the root.
       function grammar(typed, r, shown, more) {
+        if ((r.kind === 'adjective' || r.kind === 'adverb') && (r.labels.includes('superlative') || r.labels.includes('comparative'))) {
+          return h('p', { class: 'small', style: 'margin:0' }, '"' + typed + '" is the ' + (r.labels.includes('superlative') ? 'superlative' : 'comparative') + ' of ' + r.word + '.');
+        }
         if (r.kind !== 'verb' || !r.labels.length) return null;
         return h('p', { class: 'small', style: 'margin:0' }, '"' + typed + '": ' + shown.join('; ') + (more > 0 ? '; +' + more + ' more' : ''));
       }
