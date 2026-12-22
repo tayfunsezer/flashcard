@@ -153,24 +153,21 @@
       ]));
   }
 
-  // With a saved link: one-click load on top. The link input in card 2 stays hidden until Change link.
-  function savedSheet(root, link) {
-    const btn = h('button', { class: 'btn btn-primary load-sheet', type: 'button' }, 'Load my sheet');
-    btn.addEventListener('click', () => downloadLink(root, link, btn));
-    return h('div', { class: 'card stack quick-load' }, h('div', { class: 'btn-row' }, btn));
-  }
-
+  // Card 2. With a saved link: Load my sheet, and the link input stays hidden until Change link (one button per situation).
   function linkCard(root) {
     const linkEl = linkRow(root);
     const parts = [h('h2', null, '2 \u00b7 From a link')];
-    if (LG.storage.loadLink()) {
+    const link = LG.storage.loadLink();
+    if (link) {
+      const btn = h('button', { class: 'btn btn-primary load-sheet', type: 'button' }, 'Load my sheet');
+      btn.addEventListener('click', () => downloadLink(root, link, btn));
       const change = h('button', { class: 'btn btn-small change-link', type: 'button', onclick: () => {
         const hide = !linkEl.classList.contains('hidden');
         linkEl.classList.toggle('hidden', hide);
         change.textContent = hide ? 'Change link' : 'Hide link';
       } }, 'Change link');
       linkEl.classList.add('hidden');
-      parts.push(h('p', { class: 'muted small' }, 'Your saved link loads with Load my sheet at the top.'), h('div', { class: 'row' }, change));
+      parts.push(h('p', { class: 'muted small' }, 'Your saved sheet'), h('div', { class: 'btn-row' }, btn, change));
     }
     return h('div', { class: 'card stack link-card' }, parts, linkEl);
   }
@@ -225,7 +222,6 @@
       const res = LG.importer.rowsToDataset(LG.sampleRows, { learnColumn: 1 });
       renderLanguages(root, { res, rows: LG.sampleRows, fileName: 'Sample data', encoding: 'utf-8', langs: { langSource: 'en', langTarget: 'pl' } });
     } }, 'Try with sample data');
-    const link = LG.storage.loadLink();
     LG.dom.clear(root).append(h('div', { class: 'screen' },
       h('div', { class: 'topbar' }, h('h1', null, 'Load a word list'),
         h('div', { class: 'btn-row' },
@@ -236,7 +232,6 @@
       error ? h('div', { class: 'banner banner-error', role: 'alert' }, h('span', null, prefix + error)) : null,
       h('div', { class: 'row' }, h('span', null, 'Pick one of three ways. New here?'), sample),
       h('div', { class: 'stack load-ways' },
-        link ? savedSheet(root, link) : null,
         h('div', { class: 'card stack' }, h('h2', null, '1 \u00b7 From a file'), zone, LG.dom.fold('How should the file look?', formatGuide())),
         linkCard(root),
         repeatCard(root))));

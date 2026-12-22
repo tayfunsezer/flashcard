@@ -9,7 +9,8 @@
 - Under the title: "Pick one of three ways." and **Try with sample data**.
 - Three titled cards, in this order: **1 · From a file** (drop area; the format table in a closed box "How should the file look?"),
   **2 · From a link**, **3 · Repeat a past day** (closed box "What should the folder look like?").
-- With a saved link, **Load my sheet** stays at the top; card 2 says so and **Change link** opens the link input.
+- With a saved link, card 2 holds **Load my sheet** and **Change link**, which opens the link input.
+  (Revised: it first sat above the cards. User: "the position or like place of the load my sheet button is a bit weird".)
 - The folder box shows `to-be-repeated-words/`, the month folder and both file paths for the chosen date; the chosen type is highlighted.
   An empty date shows today's. It notes that files are `.json` quiz files and that Home → Export a day can create the marked-words ones.
 - No change to how anything is loaded.
