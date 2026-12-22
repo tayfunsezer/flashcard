@@ -113,6 +113,15 @@
     return LG.play.pinnedIds(app.ctx.items.map((it) => it.id), app.state.progress).length;
   }
 
+  // One click from Home, no confirm: pins are cheap to set again and stars stay.
+  function clearPins() {
+    const app = LG.app;
+    const ids = LG.play.pinnedIds(app.ctx.items.map((it) => it.id), app.state.progress);
+    app.setState(LG.play.clearPins(app.state, ids));
+    app.refresh();
+    app.banner('Cleared pins on ' + ids.length + (ids.length === 1 ? ' sentence.' : ' sentences.'), 'info');
+  }
+
   function markedButtons() {
     const n = markedCount();
     return [
@@ -272,7 +281,8 @@
           h('p', { class: 'muted small mode-note' }, modeNote),
           ui.mode === 'marked' ? h('div', { class: 'btn-row marked-actions' }, markedButtons()) : null,
           ui.mode === 'pinned' ? h('div', { class: 'btn-row marked-actions' },
-            h('button', { class: 'btn btn-small manage-pinned', type: 'button', disabled: pinnedCount() === 0, onclick: () => LG.app.go('pinned') }, 'Manage pinned (' + pinnedCount() + ')')) : null,
+            h('button', { class: 'btn btn-small manage-pinned', type: 'button', disabled: pinnedCount() === 0, onclick: () => LG.app.go('pinned') }, 'Manage pinned (' + pinnedCount() + ')'),
+            h('button', { class: 'btn btn-small clear-pins', type: 'button', disabled: pinnedCount() === 0, onclick: clearPins }, 'Clear all pins')) : null,
           studyControls),
         studyLine || '', games, msgBox);
     };
