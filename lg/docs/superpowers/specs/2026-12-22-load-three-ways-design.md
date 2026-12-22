@@ -22,3 +22,8 @@
 ## Plan
 1. Test, then `LG.dayexport.repoExample(date, type)` -> `[{ depth, name, picked }]`, built from `repoCandidates(...)[0]`.
 2. `load.js`, `app.css`, `README.md`; browser check (desktop, 375px, light, dark, with and without a saved link).
+
+## Revision: link note
+> "the refresh icon is a bit confusing for the person who enters this web page for the first time"
+
+The note names "Refresh file on the Home screen" instead of showing the ↻ icon.

@@ -77,7 +77,7 @@
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     return h('div', { class: 'stack link-form' },
       h('label', { class: 'field' }, h('span', null, 'A published table (.tsv, .csv), such as a Google Sheet'), h('div', { class: 'link-row' }, input, btn)),
-      h('p', { class: 'muted small' }, 'The host must allow downloads from a web page; a Google Sheets "Publish to the web" link does. Refresh (↻) downloads it again. The link is saved in this browser only.'));
+      h('p', { class: 'muted small' }, 'The host must allow downloads from a web page; a Google Sheets "Publish to the web" link does. The link is saved in this browser only. After loading, use Refresh file on the Home screen to get your latest changes.'));
   }
 
   // Pick a day and a type; the file is read from the local repeated-words folder (its own folder choice, separate from Export a day's).
