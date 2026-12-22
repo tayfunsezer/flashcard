@@ -14,3 +14,6 @@ Clearing pins took two extra clicks (Manage pinned, then Clear all). Do it from 
 
 ## Builder calls
 - No confirm dialog (it would bring back the second click). Scope is every pinned sentence in the file, ignoring filters, matching the count on Manage pinned.
+
+## Also fixed
+Home showed "null" under "Play" when Cloze options were hidden: `card.append` is the native DOM append, which prints `null` as text.

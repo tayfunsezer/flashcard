@@ -269,7 +269,7 @@
       LG.dom.clear(card).append(
         h('div', { class: 'spread' }, h('h2', { style: 'margin:0' }, 'Play'),
           h('div', { class: 'row' }, askToggle(), directionToggle())),
-        focusAvailable() ? clozeOptions(focusN, render) : null,
+        focusAvailable() ? clozeOptions(focusN, render) : '', // native append prints null as text
         h('fieldset', { class: 'mode-fieldset' },
           h('legend', { class: 'small' }, 'Mode'),
           h('div', { class: 'row' },
