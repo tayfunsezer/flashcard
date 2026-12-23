@@ -25,6 +25,7 @@
 
       const keydown = (e) => {
         if (!screen.isConnected) { document.removeEventListener('keydown', keydown); return; }
+        if (document.querySelector('dialog[open]')) return; // the Type it pop-up is over the card
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
         if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;

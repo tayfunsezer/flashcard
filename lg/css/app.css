@@ -586,6 +586,15 @@ body.copy-dragging [data-copy]:not(.copy-active), body.copy-dragging [data-copy]
   background: var(--text); color: var(--bg); font-size: 0.875rem; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .copy-toast.show { opacity: 1; }
 
+/* Type it: typing pop-up over a flashcard. The backdrop is solid so the card's text cannot be read behind it. */
+.type-it {
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+}
+.type-it::backdrop { background: var(--bg); }
+.type-it-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.type-it-head h2 { margin: 0 0 8px; font-size: 1.1rem; }
+
 /* Pair Match: reading settings over the running board. */
 .audio-panel {
   width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;

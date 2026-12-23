@@ -72,3 +72,16 @@
     T.eq(by(M.items({ text: 'Ani makowiec', lang: 'pl', pinnable: true, word: 'makowiec' }), 'pin').words, ['makowiec']);
   });
 })();
+
+(function () {
+  const M = LG.copymenu;
+  const type = (o) => M.items(Object.assign({ lang: 'pl', otherLang: 'tr', typeable: true }, o)).find((i) => i.id === 'type');
+
+  T.test('copymenu: type item for a pointed word, a selection or a one-word card', () => {
+    T.eq(type({ text: 'Nie przeszkadza mi to.', word: 'mi' }).label, 'Type "mi"');
+    T.eq(type({ text: 'Nie przeszkadza mi to.', selection: 'przeszkadza mi' }).label, 'Type "przeszkadza mi"');
+    T.eq(type({ text: 'zapomnieć' }).label, 'Type "zapomnieć"');
+    T.eq(type({ text: 'Nie przeszkadza mi to.' }), undefined);
+    T.eq(type({ text: 'zapomnieć', typeable: false }), undefined);
+  });
+})();

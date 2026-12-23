@@ -46,6 +46,7 @@
     return at ? at.getAttribute('lang') : '';
   }
 
+  // The word under a point, with the text node and offset it starts at.
   function wordAt(x, y, lang) {
     let node = null;
     let offset = 0;
@@ -56,7 +57,7 @@
       const p = document.caretPositionFromPoint(x, y);
       if (p) { node = p.offsetNode; offset = p.offset; }
     }
-    if (!node || node.nodeType !== 3) return '';
+    if (!node || node.nodeType !== 3) return null;
     for (const t of LG.text.tokenize(node.nodeValue, lang)) {
       if (offset < t.index || offset > t.index + t.text.length) continue;
       // The caret snaps to the nearest letter, so check that the pointer really is on the word.
@@ -64,9 +65,33 @@
       range.setStart(node, t.index);
       range.setEnd(node, t.index + t.text.length);
       const on = Array.from(range.getClientRects()).some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
-      if (on) return t.text;
+      if (on) return { text: t.text, node, index: t.index };
     }
-    return '';
+    return null;
+  }
+
+  // Character offset of a DOM position within an element's text.
+  function offsetIn(el, node, offset) {
+    const r = document.createRange();
+    r.setStart(el, 0);
+    r.setEnd(node, offset);
+    return r.toString().length;
+  }
+
+  // What "Type it" would blank: the dragged words, else the word under the pointer, else a one-word text.
+  function typeTarget(el, lang, word, selected) {
+    const text = el.textContent;
+    let start = 0;
+    let end = text.length;
+    if (selected) {
+      const r = window.getSelection().getRangeAt(0);
+      start = offsetIn(el, r.startContainer, r.startOffset);
+      end = offsetIn(el, r.endContainer, r.endOffset);
+    } else if (word) {
+      start = offsetIn(el, word.node, word.index);
+      end = start + word.text.length;
+    }
+    return LG.typeit.target(text, start, end, lang);
   }
 
   // The dragged selection, when it lies inside this element.
@@ -117,13 +142,18 @@
     const lang = langOf(el);
     const pinId = el.getAttribute('data-pin'); // Flashcards: the learned-language sentence can be pinned for Cloze
     const entry = pinId && LG.app.state.progress[pinId];
+    const word = wordAt(x, y, lang);
+    const selection = selectionIn(el);
+    const target = pinId ? typeTarget(el, lang, word, selection) : null;
     const list = LG.copymenu.items({
-      pinnable: !!pinId, pinned: LG.words.pinWords(entry && entry.pin),
-      text: textOf(el), lang, word: wordAt(x, y, lang), selection: selectionIn(el),
+      typeable: !!target, pinnable: !!pinId, pinned: LG.words.pinWords(entry && entry.pin),
+      text: textOf(el), lang, word: word ? word.text : '', selection,
       pair: el.copyPair && el.copyPair.isConnected ? textOf(el.copyPair) : '',
       otherLang: ctx ? (lang === ctx.langTarget ? ctx.langSource : ctx.langTarget) : '',
     });
     if (!list.length) return;
+    const typeItem = list.find((i) => i.id === 'type');
+    if (typeItem) typeItem.label = LG.copymenu.typeLabel(target.expected);
     menu = h('div', { class: 'copy-menu', role: 'menu' });
     let linked = false;
     for (const item of list) {
@@ -131,7 +161,10 @@
       menu.append(h('button', { type: 'button', role: 'menuitem', tabindex: '-1', onclick: () => {
         close();
         if (item.url) window.open(item.url, '_blank', 'noopener');
-        else if (item.id === 'pin') pin(el, pinId, item, lang);
+        else if (item.id === 'type') {
+          const card = ctx.itemsById.get(pinId);
+          LG.typeitui.open({ text: el.textContent, clue: card.source, target, lang, clueLang: ctx.langSource });
+        } else if (item.id === 'pin') pin(el, pinId, item, lang);
         else copy(item.value);
       } }, item.label));
     }

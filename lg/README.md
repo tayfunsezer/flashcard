@@ -13,6 +13,8 @@ A small browser game for learning vocabulary from your own word list. It runs en
 
 Flashcards show one side of a card; flip it (click, Space or Show answer) and say whether you knew it (1 = Didn't know, 2 = Knew it). They work with every item, words and sentences alike, and the direction toggle decides which side comes first.
 
+**Type a hard word.** Right-click (long-press on a phone) a word of the learned-language text on the card, or drag across several words first, and choose **Type "…"**. A pop-up shows the translation and the sentence with those words blanked; type them, press Enter or **Check**, and **Try again** as often as you like. **Close** (or Esc) returns you to the same card. It is practice only: no box, XP, streak or pin changes.
+
 **Memory hint.** Under the card, Flashcards shows your own hint for the word: press **+ Add hint**, type anything (for example "related to burza, storm"), **Save**. It is visible by default, before and after you flip, in both directions. **Edit** changes it, and **Remove** (or saving empty text) deletes it. A hint holds up to 500 characters, is saved in this browser with your progress (so it is in the progress backup and follows a word when you correct its row and refresh), and never changes your boxes or XP. Only Flashcards shows hints for now.
 
 Every game shares one Leitner schedule: a right answer moves a card to the next box, a wrong answer sends it back to Box 0. Boxes 0–5 are due again after 0, 1, 3, 7, 14 and 30 days. The Leitner boxes screen (button on Home) shows how many cards sit in each box and how many are due today, using the Home filters. Study due cards runs a Flashcards round of every due card; click a box to study it with any game.
