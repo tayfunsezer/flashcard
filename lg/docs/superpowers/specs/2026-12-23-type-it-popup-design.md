@@ -10,6 +10,8 @@ While reviewing flashcards, drill the typing of one hard word or word group, the
 - A modal pop-up over Flashcards: translation as clue, the sentence with those words blanked, one input, special letters, Check (Enter), Show answer, Try again, Close (Esc).
 - Same matching rules and wrong/accent-only marking as Cloze.
 
+- After Check, Enter closes when the answer is correct and retries otherwise (accent-only and Show answer included). Added 2026-12-24.
+
 ## Non-goals
 Hints, scoring, pins, navigation to Cloze, offering it outside Flashcards.
 

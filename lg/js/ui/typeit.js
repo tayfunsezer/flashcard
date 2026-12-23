@@ -13,7 +13,8 @@
         h('button', { class: 'btn btn-small', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, '✕')),
       body);
     // Keys typed here never reach the game underneath; Escape still closes the dialog.
-    dialog.addEventListener('keydown', (e) => e.stopPropagation());
+    // A held Enter must not press the button the result just focused.
+    dialog.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && e.repeat) e.preventDefault(); });
     dialog.addEventListener('close', () => dialog.remove());
 
     const first = target.tokens[0];
@@ -59,14 +60,18 @@
         d.missing.forEach((w) => marks.push(' ', h('span', { class: 'typed-missing', lang, title: 'missing word' }, '‹' + w + '›')));
       }
       const again = h('button', { class: 'btn btn-primary', type: 'button', onclick: ask }, 'Try again');
+      const close = closeButton();
       clear(body).append(
         h('div', { class: 'card fb cloze ' + FB_CLASS[result] }, h('p', { class: 'clue muted', lang: clueLang }, clue),
           h('p', { class: 'sentence', lang }, text.slice(0, from), h('span', { class: 'word-answer' }, text.slice(from, to)), text.slice(to))),
         h('p', { class: 'fb-msg fb-text-' + result, role: 'status' }, MESSAGES[result],
           result === 'correct' ? '' : h('strong', { lang }, target.expected)),
         marks.length ? h('p', { class: 'typed small muted' }, 'You typed: ', marks) : '',
-        h('div', { class: 'btn-row' }, again, closeButton()));
-      again.focus();
+        h('div', { class: 'btn-row' }, again, close));
+      // Enter presses the focused button: done when right, another go otherwise.
+      const next = result === 'correct' ? close : again;
+      if (result === 'correct') { again.classList.remove('btn-primary'); close.classList.add('btn-primary'); }
+      next.focus();
     }
 
     document.body.append(dialog);
