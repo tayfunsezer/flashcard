@@ -146,6 +146,13 @@
     T.eq(LG.words.weakBlanks('Ala ma kota, ala ma psa', ['ala'], 'pl'), [{ index: 0, text: 'Ala' }, { index: 13, text: 'ala' }]);
     T.eq(LG.words.weakBlanks('x', [], 'pl'), []);
   });
+  T.test('weakBlanks never asks for an optional word in brackets', () => {
+    const t = 'Niszczyć (impf.) & Zniszczyć (pf.) plony';
+    T.eq(LG.words.weakBlanks(t, ['impf', 'pf'], 'pl'), []);
+    T.eq(LG.words.weakBlanks(t, ['impf', 'plony'], 'pl').map((g) => g.text), ['plony']);
+    T.eq(LG.words.weakBlanks('to (to) x', ['to'], 'pl'), [{ index: 0, text: 'to' }], 'same word outside brackets stays');
+    T.eq(LG.words.weakBlanks('(tak)', ['tak'], 'pl').length, 1, 'all bracketed: nothing is optional');
+  });
   T.test('flipItem swaps source and target on a copy, keeping the id', () => {
     const item = { id: 'x1', source: 'kedi', target: 'kot', date: null, categories: ['a'] };
     T.eq(LG.words.flipItem(item), { id: 'x1', source: 'kot', target: 'kedi', date: null, categories: ['a'] });

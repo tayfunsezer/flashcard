@@ -97,7 +97,11 @@
   // Every token of the sentence whose lowercase form is one of the weak words, in sentence order.
   function weakBlanks(target, weak, lang) {
     const set = new Set(weak);
-    return LG.text.tokenize(target, lang).filter((t) => set.has(LG.text.lower(t.text, lang))).map((t) => ({ index: t.index, text: t.text }));
+    // Words in brackets are optional in the typed answer, so they are never a gap (unless there is nothing else).
+    const ranges = LG.text.tokenize(LG.text.stripParens(target), lang).length ? LG.text.parenRanges(target) : [];
+    return LG.text.tokenize(target, lang)
+      .filter((t) => set.has(LG.text.lower(t.text, lang)) && !LG.text.inParens(t.index, ranges))
+      .map((t) => ({ index: t.index, text: t.text }));
   }
 
   // One verdict for a whole focus round: the worst single result.
