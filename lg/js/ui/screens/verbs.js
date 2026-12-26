@@ -650,7 +650,17 @@
       const my = reqToken;
       const items = LG.app.ctx && LG.app.ctx.items;
       const local = LG.lemma.localRoots(index, text, (w) => !!LG.verbs.aspectFor(items || [], w));
-      if (local.length) { pickRoot(text, local, add, false); return; }
+      if (local.length && !LG.lemma.verbFirst(text, local)) { pickRoot(text, local, add, false); return; }
+      if (local.length) {
+        clear(msg).append(h('p', { class: 'small nf-line' }, 'Looking it up online\u2026'));
+        const token = reqToken + 1; // the one live() takes
+        const found = await live(text, add, true);
+        if (reqToken !== token || !msg.isConnected) return;
+        if (!found) { clear(note); pickRoot(text, local, add, false); return; }
+        msg.append(h('p', { class: 'small' }, '"' + text + '" is also the imperative of ', local.map((r) =>
+          h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => open(r.word, add) }, r.word))));
+        return;
+      }
       const key = LG.lemma.cacheKey(LG.lemma.clean(text));
       if (!key) { notFound(text, add, null, true); return; }
       let entry = null;

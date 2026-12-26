@@ -200,4 +200,13 @@
     mem['lg.root'] = 'not json';
     T.eq(LG.storage.loadRoot(store), { source: 'polimorf' });
   });
+  T.test('verbFirst: a word ending in ć that matched only as an imperative may be a verb itself', () => {
+    const imp = [{ word: 'iścić', labels: ['2nd person singular, imperative'] }];
+    T.eq(LG.lemma.verbFirst('iść', imp), true);
+    T.eq(LG.lemma.verbFirst(' Iść się ', imp), true);
+    T.eq(LG.lemma.verbFirst('rób', imp), false);
+    T.eq(LG.lemma.verbFirst('iść', [{ word: 'x', labels: ['3rd person singular, present/future'] }]), false);
+    T.eq(LG.lemma.verbFirst('iść', imp.concat({ word: 'y', labels: ['1st person singular, masculine, past'] })), false);
+    T.eq(LG.lemma.verbFirst('iść', []), false);
+  });
 })();

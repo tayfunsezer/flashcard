@@ -64,6 +64,12 @@
     return hits.map((h) => ({ word: h.word, labels: h.labels }));
   }
 
+  // 'iść' is the imperative of iścić, and also a verb the local data lacks. A word ending in ć that matched only
+  // as an imperative is looked up as a verb first.
+  function verbFirst(text, roots) {
+    return clean(text).endsWith('ć') && roots.length > 0 && roots.every((r) => r.labels.every((l) => l.endsWith(', imperative')));
+  }
+
   // ---- en.wiktionary: the root of a form that the local data does not know ----
   const API = 'https://en.wiktionary.org/w/api.php';
   const CACHE_MAX = 400;
@@ -175,5 +181,5 @@
     return out;
   }
 
-  LG.lemma = { clean, localRoots, url, parseEn, fetchRoots, cacheKey, validEntry, cacheGet, cachePut };
+  LG.lemma = { verbFirst, clean, localRoots, url, parseEn, fetchRoots, cacheKey, validEntry, cacheGet, cachePut };
 })(globalThis.LG = globalThis.LG || {});
