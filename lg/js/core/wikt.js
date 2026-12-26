@@ -135,5 +135,137 @@
     return { entry: { word: p.word, perfective: p.perfective, reflexive: p.reflexive, present: p.present, alt: [], past: p.past, imperative: p.imperative, partner: p.partner, source: 'wiktionary', url: WIKI + encodeURIComponent(t) } };
   }
 
-  LG.wikt = { url, parse, title, fetchVerb };
+  // ---- en.wiktionary: the rendered conjugation table, for verbs pl.wiktionary has no forms for ----
+  const EN_API = 'https://en.wiktionary.org/w/api.php';
+  const EN_WIKI = 'https://en.wiktionary.org/wiki/';
+  const PERSONS = { '1st': 0, '2nd': 1, '3rd': 2 };
+
+  function enUrl(title) {
+    return EN_API + '?action=parse&prop=text&format=json&formatversion=2&origin=*&page=' + encodeURIComponent(title);
+  }
+
+  function cellText(html) {
+    return html.replace(/<sup[^>]*>\s*\d+\s*<\/sup>/g, '').replace(/<[^>]*>/g, '')
+      .replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(Number(n))).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Table rows as { heads, cells } of plain text.
+  function tableRows(table) {
+    return (table.match(/<tr[\s\S]*?<\/tr>/g) || []).map((row) => {
+      const heads = [];
+      const cells = [];
+      for (const m of row.matchAll(/<(th|td)[^>]*>([\s\S]*?)<\/\1>/g)) {
+        // 1<sup>st</sup> keeps its 'st'; only a footnote number is dropped.
+        (m[1] === 'th' ? heads : cells).push(cellText(m[2]));
+      }
+      return { heads, cells };
+    });
+  }
+
+  // The first form of a cell ('rozszedłem, -(e)m rozszedł' → 'rozszedłem'), or null when it is not one word.
+  function enForm(text) {
+    const f = String(text || '').split(',')[0].trim();
+    return /^\p{L}+$/u.test(f) ? f : null;
+  }
+
+  const whole = (list) => (list.every(Boolean) ? list : null);
+
+  // Reflexive only when every meaning (top-level item of the first list) is marked "reflexive with się".
+  function enReflexive(section) {
+    const start = section.indexOf('<ol>');
+    if (start < 0) return false;
+    let depth = 0;
+    let top = '';
+    let from = start;
+    // Keep the outer list's own text: nested lists (examples, quotations, sub-meanings) are skipped.
+    for (const m of section.slice(start).matchAll(/<(\/?)(ol|ul|dl)\b[^>]*>/g)) {
+      const at = start + m.index;
+      if (depth === 1) top += section.slice(from, at);
+      depth += m[1] ? -1 : 1;
+      from = at + m[0].length;
+      if (depth === 0) break;
+    }
+    const items = top.split(/<li\b/).slice(1);
+    return items.length > 0 && items.every((li) => li.includes('#reflexive'));
+  }
+
+  // Forms from an en.wiktionary page's HTML, or null. Only the Polish section, only the table of this infinitive.
+  function parseEnForms(html, title) {
+    if (typeof html !== 'string') return null;
+    const start = html.search(/<h2[^>]*\bid="Polish"/);
+    if (start < 0) return null;
+    const rest = html.slice(start + 3);
+    const end = rest.search(/<h2\b/);
+    const section = end < 0 ? rest : rest.slice(0, end);
+    let rows = null;
+    for (const table of section.match(/<table[\s\S]*?<\/table>/g) || []) {
+      const r = tableRows(table);
+      if (r.some((x) => x.heads[0] === 'infinitive' && x.cells[0] === title)) { rows = r; break; }
+    }
+    if (!rows) return null;
+    const present = [];
+    const past = [[], [], []];
+    const imperative = [];
+    let perfective = null;
+    let block = null; // the tense of the current rows
+    for (const { heads, cells } of rows) {
+      const person = PERSONS[heads[heads.length - 1]];
+      if (person === undefined) { block = null; continue; }
+      if (heads.length > 1) {
+        block = heads[0];
+        // The first tense block is the present (imperfective) or the simple future (perfective); a later
+        // 'future tense' block is the compound one.
+        if (perfective === null && (block === 'present tense' || block === 'future tense')) {
+          perfective = block === 'future tense';
+          block = 'first';
+        }
+      }
+      if (block === 'first') { present[person] = enForm(cells[0]); present[person + 3] = enForm(cells[1]); }
+      else if (block === 'past tense') past[person] = cells.slice(0, 5).map(enForm);
+      else if (block === 'imperative') {
+        if (person === 0) imperative[1] = enForm(cells[1]);
+        if (person === 1) { imperative[0] = enForm(cells[0]); imperative[2] = enForm(cells[1]); }
+      }
+    }
+    // Past cells per person are m, f, n, virile, nonvirile; LG.morph has no 1st/2nd person neuter.
+    const at = (p, i) => (past[p] && past[p][i]) || null;
+    const forms = {
+      present: present.length === 6 ? whole(Array.from(present)) : null,
+      past: whole([at(0, 0), at(0, 1), at(1, 0), at(1, 1), at(2, 0), at(2, 1), at(2, 2),
+        at(0, 3), at(0, 4), at(1, 3), at(1, 4), at(2, 3), at(2, 4)]),
+      imperative: imperative.length === 3 ? whole(Array.from(imperative)) : null,
+    };
+    if (!forms.present && !forms.past && !forms.imperative) return null;
+    return Object.assign({ perfective, reflexive: enReflexive(section) }, forms);
+  }
+
+  // Fetch and parse one en.wiktionary verb page. Never throws.
+  async function fetchEnVerb(title, fetchFn) {
+    let res;
+    try {
+      res = await (fetchFn || globalThis.fetch)(enUrl(title));
+    } catch (e) {
+      return { error: 'network' };
+    }
+    if (!res || res.status === 429) return { error: res ? 'ratelimit' : 'network' };
+    if (!res.ok) return { error: 'network' };
+    let json;
+    try { json = await res.json(); } catch (e) { return { error: 'network' }; }
+    const p = parseEnForms(json && json.parse && json.parse.text, title);
+    if (!p) return { error: 'notfound' };
+    return { entry: { word: title, perfective: p.perfective, reflexive: p.reflexive, present: p.present, alt: [], past: p.past, imperative: p.imperative, partner: null, source: 'en-wiktionary', url: EN_WIKI + encodeURIComponent(title) } };
+  }
+
+  // The whole lookup: pl.wiktionary 'title', then 'title się' (reflexive-only pages), then en.wiktionary.
+  // Only 'notfound' moves on; a network or rate-limit error is returned as it is.
+  async function fetchForms(title, fetchFn) {
+    const base = String(title || '').trim().replace(/\s+si[eę]$/, '');
+    if (!base) return { error: 'notfound' };
+    let res = await fetchVerb(title, fetchFn);
+    if (res.error === 'notfound' && !/ si[eę]$/.test(title)) res = await fetchVerb(title + ' się', fetchFn);
+    if (res.error === 'notfound') res = await fetchEnVerb(base, fetchFn);
+    return res;
+  }
+
+  LG.wikt = { url, parse, title, fetchVerb, parseEnForms, fetchEnVerb, fetchForms };
 })(globalThis.LG = globalThis.LG || {});
