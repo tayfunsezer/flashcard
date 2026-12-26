@@ -33,7 +33,7 @@
   let live = null; // set by lookupTab: the live Wiktionary fetch for the open Look up tab (null elsewhere)
   let openWord = null; // set by lookupTab: openWord(word, add) shows a local headword in Look up, next to the others when add
   let reqToken = 0; // bumped by every new search, open or live fetch so a late answer is dropped
-  const WIKI_PREFIX = 'https://pl.wiktionary.org/wiki/';
+  const WIKI_PREFIXES = ['https://pl.wiktionary.org/wiki/', 'https://en.wiktionary.org/wiki/'];
   const CACHE_MAX = 200;
   const similar = { lists: new Map(), cursor: 0, words: null, queue: Promise.resolve() };
 
@@ -338,10 +338,10 @@
       h('span', { class: 'pill' }, v.asp ? (v.asp.aspect === 'pf' ? 'pf.' : 'impf.') : 'aspect not known'),
       v.asp && v.asp.partner ? h('span', { class: 'muted small' }, 'aspect partner: ', h('span', { lang: 'pl' }, v.asp.partner)) : null);
     const e = v.live;
-    const link = e && typeof e.url === 'string' && e.url.startsWith(WIKI_PREFIX)
+    const link = e && typeof e.url === 'string' && WIKI_PREFIXES.some((p) => e.url.startsWith(p))
       ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, 'Wiktionary page') : null;
     if (e) {
-      meta.append(h('span', { class: 'muted small' }, 'from Wiktionary', link ? [' \u00b7 ', link] : null));
+      meta.append(h('span', { class: 'muted small' }, e.source === 'en-wiktionary' ? 'from English Wiktionary' : 'from Wiktionary', link ? [' \u00b7 ', link] : null));
       if (e.reflexive) meta.append(h('span', { class: 'muted small' }, 'reflexive: się'));
     }
     return meta;
@@ -528,9 +528,7 @@
     let error = null;
     try { entry = cacheGet(title, !!local); } catch (e) { entry = null; }
     if (!entry) {
-      let res = await LG.wikt.fetchVerb(title);
-      // A reflexive-only verb (bać się) has its page under the title with 'się'.
-      if (res.error === 'notfound' && !/ się$/.test(title)) res = await LG.wikt.fetchVerb(title + ' się');
+      const res = await LG.wikt.fetchForms(title);
       if (res.entry) { entry = res.entry; cachePut(title, entry); } else error = res.error;
     }
     let view = local;
@@ -587,14 +585,19 @@
     };
     // Resolves false after an error (the button is re-enabled); true after a rendered result or when the answer was stale.
     openWord = open;
-    live = async (word, add) => {
+    // auto: the lookup Find starts by itself; when nothing is found it ends on the plain "Not found" line.
+    live = async (word, add, auto) => {
       const my = ++reqToken;
       const title = LG.wikt.title(word);
       let entry = null;
       try { entry = cacheGet(word, !!LG.verbs.entry(index, word)); } catch (e) { entry = null; }
       if (!entry) {
-        const res = await LG.wikt.fetchVerb(title);
+        const res = await LG.wikt.fetchForms(title);
         if (my !== reqToken || !note.isConnected) return true;
+        if (!res.entry && auto && res.error === 'notfound') {
+          clear(msg).append(notFoundLine(word));
+          return false;
+        }
         if (!res.entry) {
           const retry = () => { clear(note); live(word, add); };
           const nf = msg.querySelector('.nf-line');
@@ -617,8 +620,15 @@
       return true;
     };
     // The typed text is not an infinitive: it may be a form of a verb (zapiąłem). Local SJP data first, then en.wiktionary.
-    const notFound = (text, add, error) => {
-      clear(msg).append(h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '". Check the spelling.'), h('div', null, wiktButton(text, null, false, add)));
+    const notFoundLine = (text) => h('p', { class: 'small nf-line' }, 'Not found: "' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '". Check the spelling.');
+    // lookForms: the typed text may be an infinitive the local data does not have, so fetch its forms now.
+    const notFound = (text, add, error, lookForms) => {
+      if (lookForms && (!error || error === 'notfound')) {
+        clear(msg).append(h('p', { class: 'small nf-line' }, 'Not in the local verbs. Looking it up online\u2026'));
+        live(text, add, true);
+        return;
+      }
+      clear(msg).append(notFoundLine(text), h('div', null, wiktButton(text, null, false, add)));
       if (error === 'network') clear(note).append(h('p', { class: 'small' }, 'No connection, so the online root lookup was skipped. The local verbs still work.'));
       else if (error === 'ratelimit') clear(note).append(h('p', { class: 'small' }, 'Wiktionary asked us to slow down. Try again in a few seconds.'));
     };
@@ -642,7 +652,7 @@
       const local = LG.lemma.localRoots(index, text, (w) => !!LG.verbs.aspectFor(items || [], w));
       if (local.length) { pickRoot(text, local, add, false); return; }
       const key = LG.lemma.cacheKey(LG.lemma.clean(text));
-      if (!key) { notFound(text, add, null); return; }
+      if (!key) { notFound(text, add, null, true); return; }
       let entry = null;
       let error = null;
       try { entry = LG.lemma.cacheGet(LG.storage.loadLemmaCache(), key); } catch (e) { entry = null; }
@@ -655,7 +665,7 @@
           try { LG.storage.saveLemmaCache(LG.lemma.cachePut(LG.storage.loadLemmaCache(), key, entry)); } catch (e) { /* the cache is optional */ }
         } else error = res.error;
       }
-      if (!entry) { notFound(text, add, error); return; }
+      if (!entry) { notFound(text, add, error, true); return; }
       const verbs = entry.roots.filter((r) => r.kind === 'verb');
       if (verbs.length) { pickRoot(text, verbs, add, true); return; }
       const other = entry.roots[0];
