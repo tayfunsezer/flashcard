@@ -108,4 +108,16 @@
     T.eq((await W.fetchForms('pisać', f)).entry.present[0], 'piszę');
     T.eq(f.asked, ['pl:pisać']);
   });
+  T.test('en: a present row split by gender is not read as singular and plural', () => {
+    const split = ROZEJSC.replace(/(rozejdę<\/a><\/span>\s*<\/td>)/, '$1<td>inna</td>');
+    T.ok(split !== ROZEJSC);
+    T.eq(W.parseEnForms(split, 'rozejść').present, null);
+  });
+
+  T.test('fetchForms: a Polish table without any forms does not block English', async () => {
+    const empty = '== rozejść ({{język polski}}) ==\n{{odmiana-czasownik-polski\n| dokonany=tak\n}}\n';
+    const f = fake({ pl: { text: empty.replace('| dokonany=tak', '| dokonany=tak\n| zrobić=rozejść') }, en: ROZEJSC });
+    const r = await W.fetchForms('rozejść', f);
+    T.eq(r.entry && r.entry.source, 'en-wiktionary');
+  });
 })();

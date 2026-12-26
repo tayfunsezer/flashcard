@@ -83,6 +83,7 @@
     return !!e && typeof e === 'object' && typeof e.word === 'string' && e.word !== ''
       && !(e.word === 'być' && e.present === null) // cached before być's own forms were read
       && list(e.present, 6) && list(e.past, 13) && list(e.imperative, 3)
+      && !!(e.present || e.past || e.imperative)
       && (e.alt === null || e.alt === undefined || Array.isArray(e.alt))
       && (e.perfective === true || e.perfective === false || e.perfective === null);
   }
@@ -661,6 +662,10 @@
           h('button', { class: 'btn btn-small', type: 'button', lang: 'pl', onclick: () => open(r.word, add) }, r.word))));
         return;
       }
+      // A verb looked up before opens from the saved copy, also without a connection.
+      let saved = null;
+      try { saved = cacheGet(text, false); } catch (e) { saved = null; }
+      if (saved) { live(text, add); return; }
       const key = LG.lemma.cacheKey(LG.lemma.clean(text));
       if (!key) { notFound(text, add, null, true); return; }
       let entry = null;
@@ -678,6 +683,13 @@
       if (!entry) { notFound(text, add, error, true); return; }
       const verbs = entry.roots.filter((r) => r.kind === 'verb');
       if (verbs.length) { pickRoot(text, verbs, add, true); return; }
+      // zejść is also listed as a form of the noun zejście: an infinitive is tried as a verb before saying so.
+      if (/[ćc]$/.test(LG.lemma.clean(text))) {
+        const token = reqToken + 1; // the one live() takes
+        const found = await live(text, add, true);
+        if (found || reqToken !== token || !msg.isConnected) return;
+        clear(note);
+      }
       const other = entry.roots[0];
       clear(msg).append(h('p', { class: 'small nf-line' }, '"' + text + '" is a form of ', h('strong', { lang: 'pl' }, other.word),
         ' (' + other.kind + '), not a verb. Verb forms only covers verbs.'));

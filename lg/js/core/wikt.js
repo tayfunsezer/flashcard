@@ -220,9 +220,10 @@
           block = 'first';
         }
       }
-      if (block === 'first') { present[person] = enForm(cells[0]); present[person + 3] = enForm(cells[1]); }
-      else if (block === 'past tense') past[person] = cells.slice(0, 5).map(enForm);
-      else if (block === 'imperative') {
+      // A row split by gender (powinien) has more cells: not this layout, so the tense stays null.
+      if (block === 'first' && cells.length === 2) { present[person] = enForm(cells[0]); present[person + 3] = enForm(cells[1]); }
+      else if (block === 'past tense' && cells.length === 5) past[person] = cells.map(enForm);
+      else if (block === 'imperative' && cells.length === 2) {
         if (person === 0) imperative[1] = enForm(cells[1]);
         if (person === 1) { imperative[0] = enForm(cells[0]); imperative[2] = enForm(cells[1]); }
       }
@@ -261,8 +262,13 @@
   async function fetchForms(title, fetchFn) {
     const base = String(title || '').trim().replace(/\s+si[eę]$/, '');
     if (!base) return { error: 'notfound' };
-    let res = await fetchVerb(title, fetchFn);
-    if (res.error === 'notfound' && !/ si[eę]$/.test(title)) res = await fetchVerb(title + ' się', fetchFn);
+    // A page whose table holds no forms counts as not found.
+    const pl = async (t) => {
+      const r = await fetchVerb(t, fetchFn);
+      return r.entry && !r.entry.present && !r.entry.past && !r.entry.imperative ? { error: 'notfound' } : r;
+    };
+    let res = await pl(title);
+    if (res.error === 'notfound' && !/ si[eę]$/.test(title)) res = await pl(title + ' się');
     if (res.error === 'notfound') res = await fetchEnVerb(base, fetchFn);
     return res;
   }
